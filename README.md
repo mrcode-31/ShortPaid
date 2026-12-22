@@ -54,7 +54,77 @@ Names, phone numbers, emails and ID numbers are masked before text goes to a mod
 
 ## Results
 
-<!-- results -->
+**Finding wrong deductions.** 200 generated claims, 108 with a planted error and 92 settled correctly.
+"Unfamiliar item names" uses wording the classifier never saw, and is the better guide to real use.
+
+| Version | Average rupee error | Wrong cuts caught | False flags | Right reason | Range holds the truth |
+|---|---|---|---|---|---|
+| full system | ₹704 | 87% | 0% | 83% | 99% |
+| full system, unfamiliar item names | ₹2,664 | 85% | 9% | 64% | 88% |
+| without guided search | ₹548 | 87% | 0% | 86% | 98% |
+| without guided search, unfamiliar item names | ₹2,707 | 91% | 18% | 69% | 80% |
+| true categories given | ₹0 | 100% | 0% | 96% | 100% |
+| without calibration | ₹329 | 98% | 0% | 94% | 98% |
+| without calibration, unfamiliar item names | ₹2,666 | 92% | 20% | 68% | 81% |
+| hard labels (no uncertainty) | ₹1,013 | 99% | 4% | 86% | 92% |
+| keyword categories | ₹8,890 | 97% | 79% | 23% | 14% |
+| without 'unexplained' option | ₹1,036 | 85% | 0% | 62% | 98% |
+| always assume cut-everything | ₹1,013 | 99% | 4% | 7% | 92% |
+
+With familiar names, calibration and guided search slightly hurt. They are kept because with unfamiliar names each one roughly halves false flags.
+With perfect line sorting the rule is almost always found, so the classifier is the part to improve next.
+
+**Compared with asking a language model.** The same 20 claims, given to qwen2.5-3b in one prompt. It is a small model that runs on a laptop.
+A frontier model would probably do much better and has not been tested.
+
+| Method | Average rupee error | Wrong cuts caught | False flags |
+|---|---|---|---|
+| Language model alone | ₹40,789 | 100% | 100% |
+| ShortPaid | ₹2,293 | 100% | 0% |
+
+**Sorting bill lines.** 151 hand-written lines, separate from the training generator.
+
+| Model | Accuracy | Macro F1 | Calibration error |
+|---|---|---|---|
+| keyword rules | 61% | 0.68 | 37.3% |
+| tf-idf + logistic regression | 79% | 0.83 | 5.2% |
+| fine-tuned MiniLM, uncalibrated | 85% | 0.88 | 6.7% |
+| fine-tuned MiniLM, calibrated | 85% | 0.88 | 3.9% |
+
+**Reading bills.** Rendered bills, some in layouts held out from training.
+
+| Bills | Method | Lines found | Lines correct |
+|---|---|---|---|
+| digital, unseen layouts | text heuristic | 90% | 85% |
+| digital, unseen layouts | layout model | 97% | 97% |
+| digital, familiar layouts | text heuristic | 88% | 83% |
+| digital, familiar layouts | layout model | 99% | 99% |
+| scanned, unseen layouts | layout model | 80% | 87% |
+
+**Policy clauses.** Share of clauses where every field was exactly right.
+
+| Method | New phrasing (60) | Hard clauses (15) |
+|---|---|---|
+| Hand-written patterns | 18% | 87% |
+| Qwen3 0.6B, 12 examples in the prompt | 7% | 13% |
+| Qwen3 0.6B, LoRA fine-tuned | 52% | 33% |
+| Qwen2.5 3B with tests and repair (first 30 only) | 53% | 67% |
+| Qwen2.5 3B with tests and repair, patterns fill gaps (first 30 only) | 57% | 80% |
+
+The hard clauses are typical policy sentences with traps. A bug found on them was fixed, so the 3B rows on that column are a little optimistic.
+The app uses the last method when a language model is on, shows the quote behind each field, and asks you to confirm it.
+
+**Finding the right rule.** 29 questions with an answer in the corpus. Settings were tuned on these questions, so expect lower numbers on new ones.
+
+| Search | Right first | Out-of-date or wrong-insurer result in top 3 |
+|---|---|---|
+| keyword only | 79% | 0% |
+| vector only | 83% | 0% |
+| hybrid | 90% | 0% |
+| hybrid, no date filter | 86% | 41% |
+
+Answers quote the right source for 90% of these questions and the wrong one for 7%. Of 8 questions the corpus cannot answer,
+it refuses 62%. Without the citation check it refuses 0%.
 
 ## Limits
 

@@ -18,3 +18,10 @@ for s in range(50000, 50000 + n):
     err.append(abs(v - d["wrong"])); (flag if d["error"] else false).append(v > 100)
 out = {"model": M.name, "claims": n, "mean_rupee_error": round(float(np.mean(err))), "median_rupee_error": round(float(np.median(err))), "wrong_cuts_caught": round(float(np.mean(flag)), 3), "false_flags": round(float(np.mean(false)), 3), "seconds_per_claim": round((time.time() - t0) / n, 1)}
 print(out); (ROOT / "results/parts/llm_baseline.json").write_text(json.dumps(out))
+
+# ShortPaid on the same claims, for a like-for-like row.
+from bench_claims import mean, median, run  # noqa: E402
+o = run((list(range(50000, 50000 + n)), "full system"))
+ours = {"claims": n, "mean_rupee_error": mean([x["abs"] for x in o]), "median_rupee_error": median([x["abs"] for x in o]),
+        "wrong_cuts_caught": mean([x["flag"] for x in o if x["error"]], 3), "false_flags": mean([x["flag"] for x in o if not x["error"]], 3)}
+print(ours); (ROOT / "results/parts/llm_baseline_ours.json").write_text(json.dumps(ours))

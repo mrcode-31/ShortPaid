@@ -1,0 +1,1 @@
+{"model": "qwen2.5-3b", "claims": 20, "mean_rupee_error": 40789, "median_rupee_error": 40545, "wrong_cuts_caught": 1.0, "false_flags": 1.0, "seconds_per_claim": 39.3}

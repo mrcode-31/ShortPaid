@@ -18,6 +18,7 @@ clauses = {"tests": tests, "models": {label(p): p["row"] for p in parts}}
 
 c, f, g = load("claims.json"), load("classifier.json"), load("rag.json")
 a, b = (g[f"answers {w} citation check (extractive)"] for w in ("with", "without"))
+lm, us = load("parts/llm_baseline.json"), load("parts/llm_baseline_ours.json")
 md = f"""**Finding wrong deductions.** {c['claims']} generated claims, {c['wrong_cuts']} with a planted error and {c['correct_claims']} settled correctly.
 "Unfamiliar item names" uses wording the classifier never saw, and is the better guide to real use.
 
@@ -26,6 +27,11 @@ md = f"""**Finding wrong deductions.** {c['claims']} generated claims, {c['wrong
 
 With familiar names, calibration and guided search slightly hurt. They are kept because with unfamiliar names each one roughly halves false flags.
 With perfect line sorting the rule is almost always found, so the classifier is the part to improve next.
+
+**Compared with asking a language model.** The same {lm['claims']} claims, given to {lm['model']} in one prompt. It is a small model that runs on a laptop.
+A frontier model would probably do much better and has not been tested.
+
+{table(["Method", "Average rupee error", "Wrong cuts caught", "False flags"], [[k, f"₹{v['mean_rupee_error']:,}", pct(v['wrong_cuts_caught']), pct(v['false_flags'])] for k, v in (("Language model alone", lm), ("ShortPaid", us))])}
 
 **Sorting bill lines.** {f['final_test_lines']} hand-written lines, separate from the training generator.
 
@@ -38,6 +44,9 @@ With perfect line sorting the rule is almost always found, so the classifier is 
 **Policy clauses.** Share of clauses where every field was exactly right.
 
 {table(["Method", *(f"{k} ({n})" for k, n in tests.items())], [[k, *(pct(v[t]) for t in tests)] for k, v in clauses['models'].items()])}
+
+The hard clauses are typical policy sentences with traps. A bug found on them was fixed, so the 3B rows on that column are a little optimistic.
+The app uses the last method when a language model is on, shows the quote behind each field, and asks you to confirm it.
 
 **Finding the right rule.** {g['questions']} questions with an answer in the corpus. Settings were tuned on these questions, so expect lower numbers on new ones.
 

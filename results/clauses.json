@@ -1,0 +1,28 @@
+{
+ "tests": {
+  "New phrasing": 60,
+  "Hard clauses": 15
+ },
+ "models": {
+  "Hand-written patterns": {
+   "New phrasing": 0.183,
+   "Hard clauses": 0.867
+  },
+  "Qwen3 0.6B, 12 examples in the prompt": {
+   "New phrasing": 0.067,
+   "Hard clauses": 0.133
+  },
+  "Qwen3 0.6B, LoRA fine-tuned": {
+   "New phrasing": 0.517,
+   "Hard clauses": 0.333
+  },
+  "Qwen2.5 3B with tests and repair (first 30 only)": {
+   "New phrasing": 0.533,
+   "Hard clauses": 0.667
+  },
+  "Qwen2.5 3B with tests and repair, patterns fill gaps (first 30 only)": {
+   "Hard clauses": 0.8,
+   "New phrasing": 0.567
+  }
+ }
+}
