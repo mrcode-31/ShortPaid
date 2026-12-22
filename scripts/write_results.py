@@ -1,0 +1,53 @@
+"""Collect results/parts into results/clauses.json and refresh the results tables in README.md."""
+import json, pathlib, re
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+R = ROOT / "results"
+load = lambda n: json.loads((R / n).read_text())  # noqa: E731
+pct = lambda v: f"{100 * v:.0f}%"  # noqa: E731
+
+
+def table(head, rows):
+    return "\n".join(["| " + " | ".join(head) + " |", "|" + "---|" * len(head), *("| " + " | ".join(map(str, r)) + " |" for r in rows)])
+
+
+parts = [load(f"parts/{n}.json") for n in ("patterns", "base", "lora", "local", "local_patterns", "claude", "claude_patterns") if (R / f"parts/{n}.json").exists()]
+tests = {k: max(p["tests"][k] for p in parts) for k in parts[0]["tests"]}
+label = lambda p: p["name"] + ("" if p["tests"] == tests else f" (first {p['tests']['New phrasing']} only)")  # noqa: E731
+clauses = {"tests": tests, "models": {label(p): p["row"] for p in parts}}
+(R / "clauses.json").write_text(json.dumps(clauses, indent=1))
+
+c, f, g = load("claims.json"), load("classifier.json"), load("rag.json")
+a, b = (g[f"answers {w} citation check (extractive)"] for w in ("with", "without"))
+md = f"""**Finding wrong deductions.** {c['claims']} generated claims, {c['wrong_cuts']} with a planted error and {c['correct_claims']} settled correctly.
+"Unfamiliar item names" uses wording the classifier never saw, and is the better guide to real use.
+
+{table(["Version", "Average rupee error", "Wrong cuts caught", "False flags", "Right reason", "Range holds the truth"],
+       [[k, f"₹{v['mean_rupee_error']:,}", pct(v['wrong_cuts_caught']), pct(v['false_flags']), pct(v['right_reason']), pct(v['range_contains_truth'])] for k, v in c['versions'].items()])}
+
+With familiar names, calibration and guided search slightly hurt. They are kept because with unfamiliar names each one roughly halves false flags.
+With perfect line sorting the rule is almost always found, so the classifier is the part to improve next.
+
+**Sorting bill lines.** {f['final_test_lines']} hand-written lines, separate from the training generator.
+
+{table(["Model", "Accuracy", "Macro F1", "Calibration error"], [[k, pct(v['final_test']['accuracy']), f"{v['final_test']['macro_f1']:.2f}", f"{100 * v['final_test']['ece']:.1f}%"] for k, v in f['models'].items()])}
+
+**Reading bills.** Rendered bills, some in layouts held out from training.
+
+{table(["Bills", "Method", "Lines found", "Lines correct"], [[k, m, pct(x['line_recall']), pct(x['line_precision'])] for k, v in load('reading.json').items() if 'layouts' in k for m, x in v.items()])}
+
+**Policy clauses.** Share of clauses where every field was exactly right.
+
+{table(["Method", *(f"{k} ({n})" for k, n in tests.items())], [[k, *(pct(v[t]) for t in tests)] for k, v in clauses['models'].items()])}
+
+**Finding the right rule.** {g['questions']} questions with an answer in the corpus. Settings were tuned on these questions, so expect lower numbers on new ones.
+
+{table(["Search", "Right first", "Out-of-date or wrong-insurer result in top 3"], [[k, pct(v['top1']), pct(v['out_of_date_or_wrong_insurer_in_top3'])] for k, v in g['retrieval'].items()])}
+
+Answers quote the right source for {pct(a['answered_with_right_source'])} of these questions and the wrong one for {pct(a['answered_with_wrong_source'])}. Of {g['unanswerable']} questions the corpus cannot answer,
+it refuses {pct(a['refused_when_unanswerable'])}. Without the citation check it refuses {pct(b['refused_when_unanswerable'])}.
+"""
+p = ROOT / "README.md"
+s = p.read_text()
+s = re.sub(r"## Results\n.*?(?=\n## Limits)", lambda _: "## Results\n\n" + md, s, flags=re.S)
+p.write_text(s)
+print(md)

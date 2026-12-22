@@ -5,11 +5,12 @@ RUN npm ci
 COPY web/ ./
 RUN npx next build
 
-FROM python:3.13-slim
-RUN apt-get update && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libgl1 libglib2.0-0 fonts-noto-core && rm -rf /var/lib/apt/lists/*
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv libpango-1.0-0 libpangoft2-1.0-0 libgl1 libglib2.0-0 fonts-noto-core && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN python3 -m venv /venv && /venv/bin/pip install --no-cache-dir -r requirements.txt
+ENV PATH=/venv/bin:$PATH
 COPY shortpaid/ shortpaid/
 COPY data/ data/
 COPY results/ results/

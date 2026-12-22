@@ -114,7 +114,7 @@ def test_clause_repair_loop_and_redaction():
     m, trace = Fake(bad, good), []
     out = clauses.extract(src, m, trace=trace)
     assert out == {"room_cap_pct": {"value": 1.0, "quote": "Room rent up to 1% of the Sum Insured per day"}}
-    assert len(trace[0]["rejected"]) == 2 and "failed testing" in m.seen[1][-1]["content"]
+    assert trace[0]["accepted"] == 1 and len(trace[0]["rejected"]) == 1 and "failed testing" in m.seen[1][-1]["content"]
     sent = m.seen[0][-1]["content"]
     assert "Asha" not in sent and "9876543210" not in sent
 

@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from hypothesis import given, settings, strategies as st
 
-from shortpaid import rulebook
+from shortpaid import clauses, rulebook
 from shortpaid.domain import CATS, BillLine, Claim, Policy
 from shortpaid.engine import ROOM_RULES, Rule, calculate, rule_for
 from shortpaid.infer import infer
@@ -111,3 +111,12 @@ def test_nursing_added_to_room_ratio():
     c = c.model_copy(update={"paid": calculate(c, used)["payable"]})
     r = infer(c)
     assert "counting nursing" in r["explanations"][0]["text"] and r["verdict"] == "underpaid"
+
+
+def test_percent_limit_in_rupee_field_is_moved_and_gaps_are_filled():
+    q = "Room rent up to 1% of the Sum Insured per day"
+    t = clauses.fix_unit(clauses.Term(field="room_cap", value="1", quote=q))
+    assert t.field == "room_cap_pct" and clauses.check(t, q) == (1.0, None)
+    wording = q + ". A co-payment of 10% applies."
+    got = clauses.fill_gaps({"room_cap_pct": {"value": 1.0, "quote": q}}, wording)
+    assert got["copay_pct"]["value"] == 10 and "room_cap" not in got

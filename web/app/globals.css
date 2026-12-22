@@ -32,6 +32,7 @@ section { padding-block: 34px; border-top: 1px solid var(--line); }
 .flow b { display: block; background: #101418; height: 100%; } .answer:not(.found) .flow b { background: var(--bar); }
 .flow b.gap { background: repeating-linear-gradient(135deg, #101418 0 3px, transparent 3px 9px); box-shadow: inset 0 0 0 2px #101418; }
 .flow span { font-size: 15px; } .flow strong { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.two input[type=file] { align-self: start; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 34px 48px; }
 .why { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
 .why li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 12px; }

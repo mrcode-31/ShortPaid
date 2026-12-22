@@ -101,7 +101,7 @@ function Report({ r, data, lang, onCat, onAnswer, onEdit }: { r: Result; data: C
               <div key={q.kind + q.line} style={{ marginBottom: 20 }}>
                 <p>{q.kind === "category" ? <>{t("what", lang)} <strong>{q.text}</strong>, {rs(q.amount!)}</> : t("diff", lang)}</p>
                 <div className="row">{q.options.map((o) => <button key={o} className="chip" onClick={() => onAnswer(q, o)}>{o === "yes" || o === "no" ? t(o, lang) : catName[o as Cat][lang === "hi" ? 1 : 0]}</button>)}</div>
-                <p className="small soft" style={{ marginTop: 8 }}>{lang === "hi" ? `अनिश्चितता ±${rs(q.spread_before)} से घटकर ±${rs(q.spread_after)} होगी।` : `Your answer cuts the uncertainty from about ±${rs(q.spread_before)} to ±${rs(q.spread_after)}.`}</p>
+                <p className="small soft" style={{ marginTop: 8 }}>{lang === "hi" ? `इस जवाब से अनिश्चितता लगभग ${pct(1 - q.spread_after / q.spread_before)} घटेगी।` : `We expect your answer to remove about ${pct(1 - q.spread_after / q.spread_before)} of the uncertainty.`}</p>
               </div>))}</> : <WhatIf data={data} lang={lang} />}
           </div>
         </section>

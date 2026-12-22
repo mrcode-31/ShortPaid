@@ -106,8 +106,6 @@ def check(term: Term, source: str):
             return None, "a rupee amount this small is not plausible"
         if term.field in ("room_cap_pct", "icu_cap_pct") and v > 10:
             return None, "a daily limit above 10% of the sum insured is not plausible"
-        if term.field in ("room_cap", "icu_cap") and re.search(r"%|per ?cent", term.quote, re.I) and not re.search(r"rs|₹|inr", term.quote, re.I):
-            return None, "this is a percentage, so use the _pct field"
     if term.field in CUES and not re.search(CUES[term.field], term.quote, re.I):
         return None, f"the quote does not mention what {term.field} is about"
     if v is False:
@@ -120,6 +118,19 @@ def check(term: Term, source: str):
     if pay(changed) > pay(base) + .01:
         return None, "the rule raised the payout on the sample bill"
     return v, None
+
+
+def fix_unit(term: Term) -> Term:
+    """A daily limit quoted only as a percentage belongs in the _pct field, whichever field the model chose."""
+    if term.field in ("room_cap", "icu_cap") and re.search(r"%|per ?cent", term.quote, re.I) and not re.search(r"\brs\b|₹|\binr\b", term.quote, re.I):
+        return term.model_copy(update={"field": term.field + "_pct"})
+    return term
+
+
+def fill_gaps(found: dict, text: str) -> dict:
+    """Add terms the patterns see and the model missed. The model wins when both give a limit of the same kind."""
+    kinds = {k.removesuffix("_pct") for k in found}
+    return {**found, **{k: v for k, v in extract_patterns(text).items() if k.removesuffix("_pct") not in kinds}}
 
 
 def extract(text: str, llm, repairs=2, trace=None) -> dict:
@@ -139,7 +150,7 @@ def extract(text: str, llm, repairs=2, trace=None) -> dict:
                 raise LLMError(str(e)) from e
             continue
         bad = []
-        for t in out.terms:
+        for t in map(fix_unit, out.terms):
             v, why = check(t, source)
             if why:
                 bad.append(f"{t.field}={t.value}: {why}")

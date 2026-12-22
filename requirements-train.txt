@@ -1,12 +1,12 @@
 -r requirements.txt
-torch
-transformers
-peft
-scikit-learn
-onnx
-safetensors
-llama-cpp-python
-pypdfium2
-pytest
-hypothesis
-httpx
+torch==2.16.0
+transformers==5.27.1
+peft==0.22.0
+scikit-learn==1.10.0
+onnx==1.24.0
+safetensors==0.8.0
+llama-cpp-python==0.3.38
+pypdfium2==5.16.0
+pytest==9.2.0
+hypothesis==6.177.3
+httpx==0.29.0

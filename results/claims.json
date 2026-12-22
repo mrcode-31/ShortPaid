@@ -1,53 +1,71 @@
 {
- "claims": 240,
+ "claims": 200,
  "versions": {
   "full system": {
-   "mean_rupee_error": 779,
-   "median_rupee_error": 2,
-   "wrong_cuts_caught": 0.922,
+   "mean_rupee_error": 704,
+   "median_rupee_error": 4,
+   "wrong_cuts_caught": 0.87,
    "false_flags": 0.0,
-   "says_cannot_tell": 0.042,
-   "range_contains_truth": 0.992,
-   "right_reason": 0.875,
+   "says_cannot_tell": 0.055,
+   "range_contains_truth": 0.99,
+   "right_reason": 0.833,
    "right_reason_by_error": {
     "cut_everything": [
      1.0,
-     14
+     8
     ],
     "wrong_cap": [
-     0.58,
-     12
+     0.71,
+     7
     ],
     "extra_copay": [
-     0.96,
-     23
+     1.0,
+     18
     ],
     "consumables_removed": [
      1.0,
-     14
+     13
     ],
     "line_dropped": [
-     0.77,
-     26
+     0.5,
+     24
     ],
     "cut_icu_too": [
      1.0,
-     19
+     12
     ],
     "unexplained": [
-     0.8,
-     20
+     0.85,
+     26
     ]
    }
   },
   "full system, unfamiliar item names": {
-   "mean_rupee_error": 3730,
-   "median_rupee_error": 293,
-   "wrong_cuts_caught": 0.859,
-   "false_flags": 0.214,
-   "says_cannot_tell": 0.083,
-   "range_contains_truth": 0.75,
-   "right_reason": 0.531
+   "mean_rupee_error": 2664,
+   "median_rupee_error": 394,
+   "wrong_cuts_caught": 0.852,
+   "false_flags": 0.087,
+   "says_cannot_tell": 0.13,
+   "range_contains_truth": 0.885,
+   "right_reason": 0.639
+  },
+  "without guided search": {
+   "mean_rupee_error": 548,
+   "median_rupee_error": 3,
+   "wrong_cuts_caught": 0.87,
+   "false_flags": 0.0,
+   "says_cannot_tell": 0.07,
+   "range_contains_truth": 0.985,
+   "right_reason": 0.861
+  },
+  "without guided search, unfamiliar item names": {
+   "mean_rupee_error": 2707,
+   "median_rupee_error": 245,
+   "wrong_cuts_caught": 0.907,
+   "false_flags": 0.185,
+   "says_cannot_tell": 0.1,
+   "range_contains_truth": 0.805,
+   "right_reason": 0.694
   },
   "true categories given": {
    "mean_rupee_error": 0,
@@ -56,54 +74,63 @@
    "false_flags": 0.0,
    "says_cannot_tell": 0.0,
    "range_contains_truth": 1.0,
-   "right_reason": 0.93
+   "right_reason": 0.963
   },
   "without calibration": {
-   "mean_rupee_error": 791,
+   "mean_rupee_error": 329,
    "median_rupee_error": 0,
-   "wrong_cuts_caught": 0.992,
-   "false_flags": 0.018,
-   "says_cannot_tell": 0.008,
-   "range_contains_truth": 0.971,
-   "right_reason": 0.898
+   "wrong_cuts_caught": 0.981,
+   "false_flags": 0.0,
+   "says_cannot_tell": 0.01,
+   "range_contains_truth": 0.985,
+   "right_reason": 0.944
+  },
+  "without calibration, unfamiliar item names": {
+   "mean_rupee_error": 2666,
+   "median_rupee_error": 188,
+   "wrong_cuts_caught": 0.917,
+   "false_flags": 0.196,
+   "says_cannot_tell": 0.1,
+   "range_contains_truth": 0.81,
+   "right_reason": 0.685
   },
   "hard labels (no uncertainty)": {
-   "mean_rupee_error": 1677,
+   "mean_rupee_error": 1013,
    "median_rupee_error": 0,
-   "wrong_cuts_caught": 0.992,
-   "false_flags": 0.08,
+   "wrong_cuts_caught": 0.991,
+   "false_flags": 0.043,
    "says_cannot_tell": 0.0,
-   "range_contains_truth": 0.85,
-   "right_reason": 0.734
+   "range_contains_truth": 0.92,
+   "right_reason": 0.861
   },
   "keyword categories": {
-   "mean_rupee_error": 10672,
-   "median_rupee_error": 3459,
-   "wrong_cuts_caught": 0.953,
-   "false_flags": 0.821,
+   "mean_rupee_error": 8890,
+   "median_rupee_error": 3315,
+   "wrong_cuts_caught": 0.972,
+   "false_flags": 0.793,
    "says_cannot_tell": 0.0,
-   "range_contains_truth": 0.113,
-   "right_reason": 0.188
+   "range_contains_truth": 0.135,
+   "right_reason": 0.231
   },
   "without 'unexplained' option": {
-   "mean_rupee_error": 930,
-   "median_rupee_error": 1,
-   "wrong_cuts_caught": 0.922,
+   "mean_rupee_error": 1036,
+   "median_rupee_error": 2,
+   "wrong_cuts_caught": 0.852,
    "false_flags": 0.0,
-   "says_cannot_tell": 0.042,
-   "range_contains_truth": 0.983,
-   "right_reason": 0.75
+   "says_cannot_tell": 0.055,
+   "range_contains_truth": 0.98,
+   "right_reason": 0.62
   },
   "always assume cut-everything": {
-   "mean_rupee_error": 1677,
+   "mean_rupee_error": 1013,
    "median_rupee_error": 0,
-   "wrong_cuts_caught": 0.992,
-   "false_flags": 0.08,
+   "wrong_cuts_caught": 0.991,
+   "false_flags": 0.043,
    "says_cannot_tell": 0.0,
-   "range_contains_truth": 0.85,
-   "right_reason": 0.109
+   "range_contains_truth": 0.92,
+   "right_reason": 0.074
   }
  },
- "wrong_cuts": 128,
- "correct_claims": 112
+ "wrong_cuts": 108,
+ "correct_claims": 92
 }

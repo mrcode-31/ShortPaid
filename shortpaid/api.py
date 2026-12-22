@@ -191,10 +191,9 @@ def read_terms(text):
                 got, used = clauses.extract(p, model()), model().name
             except llm.LLMError:
                 got = {}
-        if not got:
-            got = clauses.extract_patterns(p)
-            for g in got.values():
-                g["quote"] = g["quote"] or p
+        got = clauses.fill_gaps(got, p)
+        for g in got.values():
+            g["quote"] = g["quote"] or p
         for k, v in got.items():
             terms.setdefault(k, v)
     return {"terms": terms, "passages": len(parts), "model": used or "patterns"}

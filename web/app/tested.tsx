@@ -18,11 +18,11 @@ export default function Tested() {
   const [err, setErr] = useState("");
   useEffect(() => { api<R>("results").then(setR, (e: Error) => setErr(e.message)); }, []);
   if (!r) return <div className="wrap answer"><p>{err || "Loading results…"}</p></div>;
-  const full = r.claims.versions["full system"];
+  const full = r.claims.versions["full system"], odd = r.claims.versions["full system, unfamiliar item names"];
   return (
     <>
       <div className="answer found"><div className="wrap"><h1>It caught {pct(full.wrong_cuts_caught)} of wrong deductions and wrongly flagged {pct(full.false_flags)} of correct ones</h1>
-        <p>Measured on {r.claims.claims} synthetic claims: {r.claims.wrong_cuts} with a planted error and {r.claims.correct_claims} settled correctly. These are generated claims, not real ones, so expect lower numbers on real bills.</p></div></div>
+        <p>Measured on {r.claims.claims} synthetic claims: {r.claims.wrong_cuts} with a planted error and {r.claims.correct_claims} settled correctly. With item names the model had never seen, it caught {pct(odd.wrong_cuts_caught)} and wrongly flagged {pct(odd.false_flags)}. These are generated claims, not real ones, so expect real bills to be closer to the second pair, or worse.</p></div></div>
       <div className="wrap">
         <section><h2>What happens when a part is removed</h2><div className="scroll"><table style={{ minWidth: 720 }}><thead><tr><th>Version</th><th className="n">Average rupee error</th><th className="n">Wrong cuts caught</th><th className="n">False flags</th><th className="n">Right reason</th><th className="n">Range holds the truth</th></tr></thead>
           <tbody>{Object.entries(r.claims.versions).map(([k, v]) => <tr key={k} className={k === "full system" ? "hit" : ""}><td>{k[0].toUpperCase() + k.slice(1)}</td><td className="n">{rs(v.mean_rupee_error)}</td><td className="n">{pct(v.wrong_cuts_caught)}</td><td className="n">{pct(v.false_flags)}</td><td className="n">{pct(v.right_reason)}</td><td className="n">{pct(v.range_contains_truth)}</td></tr>)}</tbody></table></div></section>

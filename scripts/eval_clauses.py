@@ -14,7 +14,8 @@ def small(lora):
     P = str(ROOT / "models/qwen3-0.6b"); tok = AutoTokenizer.from_pretrained(P); m = AutoModelForCausalLM.from_pretrained(P, dtype=torch.bfloat16)
     if lora:
         m = PeftModel.from_pretrained(m, ROOT / "models/clause_lora").merge_and_unload().to(torch.bfloat16)
-    shots = "" if lora else "".join(f"Clause: {t}\nTerms: {json.dumps(d)}\n\n" for t, d in [G.one(G.TRAIN, f, __import__('random').Random(1)) for f in G.TRAIN if f])
+    fields = sorted({k for _, d in G.HARD + G.test_set() for k in d})
+    shots = "" if lora else f"Read insurance clauses into JSON. Use only these keys: {', '.join(fields)}. Use {{}} when none applies.\n\n" + "".join(f"Clause: {t}\nTerms: {json.dumps(d)}\n\n" for t, d in [G.one(G.TRAIN, f, __import__('random').Random(1)) for f in G.TRAIN if f])
 
     # The examples are the same for every clause, so their attention cache is computed once and copied.
     head = tok(shots, return_tensors="pt")["input_ids"] if shots else None
@@ -48,14 +49,20 @@ else:
         tr = []
         out = {k: v["value"] for k, v in C.extract(t, L, trace=tr).items()}
         first.append(bool(tr and tr[0]["rejected"])); return out
-row = {}
+if len(sys.argv) > 3:      # run one set per process: "New phrasing" or "Hard clauses"
+    sets = {sys.argv[3]: sets[sys.argv[3]]}
+row, both = {}, {}
 for k, s in sets.items():
-    t0, ok, fails = time.time(), 0, []
+    t0, ok, fails, ok2 = time.time(), 0, [], 0
     for t, d in s:
         g = f(t); ok += g == d
+        ok2 += {x: v["value"] for x, v in C.fill_gaps({x: {"value": v} for x, v in (g or {}).items()}, t).items()} == d
         if g != d:
             fails.append((t[:110], g, d))
-    row[k] = round(ok / len(s), 3); print(name, k, row[k], f"{(time.time() - t0) / len(s):.2f}s each", flush=True)
+    row[k] = round(ok / len(s), 3); both[k] = round(ok2 / len(s), 3); print(name, k, row[k], "with patterns filling gaps", both[k], f"{(time.time() - t0) / len(s):.2f}s each", flush=True)
     for x in fails[:7]:
         print("   ", x)
-p = ROOT / f"results/parts"; p.mkdir(exist_ok=True); (p / f"{which}.json").write_text(json.dumps({"name": name, "row": row, "tests": {k: len(s) for k, s in sets.items()}}))
+p = ROOT / "results/parts"; p.mkdir(exist_ok=True)
+for key, label, r in [(which, name, row), *([(which + "_patterns", name + ", patterns fill gaps", both)] if which in ("local", "claude") else [])]:
+    q = p / f"{key}.json"; old = json.loads(q.read_text()) if q.exists() and len(sys.argv) > 3 else {"row": {}, "tests": {}}
+    q.write_text(json.dumps({"name": label, "row": {**old["row"], **r}, "tests": {**old["tests"], **{k: len(s) for k, s in sets.items()}}}))

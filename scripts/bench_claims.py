@@ -11,7 +11,7 @@ from shortpaid.infer import Config, infer  # noqa: E402
 HARD = {}
 for r in csv.DictReader(open(ROOT / "data/final_test_lines.csv")):
     HARD.setdefault(r["category"], []).append(r["text"])
-NAMES = ["full system", "full system, unfamiliar item names", "without guided search", "without guided search, unfamiliar item names", "true categories given", "without calibration", "hard labels (no uncertainty)", "keyword categories", "without 'unexplained' option", "always assume cut-everything"]
+NAMES = ["full system", "full system, unfamiliar item names", "without guided search", "without guided search, unfamiliar item names", "true categories given", "without calibration", "without calibration, unfamiliar item names", "hard labels (no uncertainty)", "keyword categories", "without 'unexplained' option", "always assume cut-everything"]
 
 
 def mean(x, nd=None):
@@ -36,7 +36,7 @@ def run(args):
             c = lines_with(c, clf.probs(t, calibrated=False))
         elif name.endswith("unfamiliar item names"):   # wording from the hand-written final test, which the classifier gets 85% right
             g = np.random.default_rng(s); t = [str(g.choice(HARD[k])) for k in d["cats"]]
-            c = c.model_copy(update={"lines": [x.model_copy(update={"description": w}) for x, w in zip(c.lines, t)]}); c = lines_with(c, clf.probs(t))
+            c = c.model_copy(update={"lines": [x.model_copy(update={"description": w}) for x, w in zip(c.lines, t)]}); c = lines_with(c, clf.probs(t, calibrated=not name.startswith("without calibration")))
         elif name == "hard labels (no uncertainty)":
             c = lines_with(c, np.eye(len(CATS))[clf.probs(t).argmax(1)])
         elif name == "keyword categories":
@@ -72,10 +72,10 @@ def run(args):
 
 
 if __name__ == "__main__":
-    a = argparse.ArgumentParser(); a.add_argument("-n", type=int, default=240); a.add_argument("--workers", type=int, default=4); a.add_argument("--only"); a.add_argument("--seed", type=int, default=50000); a = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument("-n", type=int, default=240); a.add_argument("--workers", type=int, default=4); a.add_argument("--only", help="version names separated by |"); a.add_argument("--seed", type=int, default=50000); a = a.parse_args()
     res = {"claims": a.n, "versions": {}}
     with ProcessPoolExecutor(a.workers) as ex:
-        for name in [a.only] if a.only else NAMES:
+        for name in a.only.split("|") if a.only else NAMES:
             t0 = time.time(); seeds = np.array_split(np.arange(a.seed, a.seed + a.n), a.workers * 2)
             o = [x for p in ex.map(run, [(list(map(int, s)), name) for s in seeds]) for x in p]
             bad, ok = [x for x in o if x["error"]], [x for x in o if not x["error"]]
