@@ -66,3 +66,21 @@ class Embedder:
             v = (h * mask[..., None]).sum(1) / mask.sum(1, keepdims=True)
             out.append(v / np.linalg.norm(v, axis=1, keepdims=True))
         return np.concatenate(out)
+
+
+class Reranker:
+    """Cross-encoder (ms-marco-MiniLM-L6-v2) that reads a question and a passage together."""
+
+    def __init__(self):
+        import onnxruntime as ort
+        from tokenizers import Tokenizer
+        self.s = ort.InferenceSession(str(MODELS / "reranker" / "model.onnx"), providers=["CPUExecutionProvider"])
+        self.tok = Tokenizer.from_file(str(MODELS / "reranker" / "tokenizer.json"))
+        self.tok.enable_truncation(320)
+        self.tok.enable_padding()
+        self.names = {i.name for i in self.s.get_inputs()}
+
+    def __call__(self, question, passages):
+        enc = self.tok.encode_batch([(question, p) for p in passages])
+        x = {"input_ids": [e.ids for e in enc], "attention_mask": [e.attention_mask for e in enc], "token_type_ids": [e.type_ids for e in enc]}
+        return self.s.run(None, {k: np.array(v, np.int64) for k, v in x.items() if k in self.names})[0].reshape(-1)

@@ -15,6 +15,7 @@ COPY shortpaid/ shortpaid/
 COPY data/ data/
 COPY results/ results/
 COPY models/minilm/ models/minilm/
+COPY models/reranker/ models/reranker/
 COPY models/line_classifier/ models/line_classifier/
 COPY models/layout_tagger/ models/layout_tagger/
 COPY --from=web /web/out web/out

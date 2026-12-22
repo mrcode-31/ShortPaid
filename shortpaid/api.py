@@ -59,7 +59,7 @@ def tagger():
 
 @lru_cache
 def index():
-    return rag.Index(minilm.Embedder())
+    return rag.Index(minilm.Embedder(), rerank=minilm.Reranker() if (minilm.MODELS / "reranker/model.onnx").exists() else None)
 
 
 @lru_cache

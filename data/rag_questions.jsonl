@@ -1,37 +1,53 @@
-{"q":"Can they cut my medicines because I took a costlier room?","on":"2023-02-01","gold":["irdai-2020-proportionate"]}
-{"q":"Is a proportionate cut allowed on diagnostic tests?","on":"2022-08-01","gold":["irdai-2020-proportionate"]}
-{"q":"Can the ICU bill be reduced in proportion to room rent?","on":"2023-06-01","gold":["irdai-2020-icu"]}
-{"q":"My hospital charges the same for surgery in every room. Can the insurer still apply a proportionate deduction?","on":"2023-06-01","gold":["irdai-2020-differential"]}
-{"q":"Does the insurer have to define associate medical expenses?","on":"2023-06-01","gold":["irdai-2020-define"]}
-{"q":"Is the 2020 rule on proportionate deductions still in force?","on":"2025-03-01","gold":["irdai-2024-master"]}
-{"q":"Can they cut my medicines because I took a costlier room?","on":"2025-03-01","gold":["irdai-2024-master"],"insurer":null}
-{"q":"Which charges does New India cut if I take a higher room?","on":"2025-03-01","insurer":"New India","gold":["nia-ame"]}
-{"q":"What is the daily room rent limit?","on":"2025-03-01","insurer":"New India","gold":["nia-room"]}
-{"q":"What is the ICU limit per day under my New India policy?","on":"2025-03-01","insurer":"New India","gold":["nia-icu"]}
-{"q":"Is there a co-payment if I am treated in another zone?","on":"2025-03-01","insurer":"New India","gold":["nia-copay"]}
-{"q":"The letter only says 'as per policy terms'. Must they explain the partial disallowance?","on":"2025-03-01","gold":["irdai-2024-partial","irdai-2024-reasons"]}
-{"q":"How long can the insurer take to give final approval at discharge?","on":"2025-03-01","gold":["irdai-2024-discharge"]}
-{"q":"How quickly must a cashless request be decided?","on":"2025-03-01","gold":["irdai-2024-cashless"]}
-{"q":"Do I get interest if my claim is paid late?","on":"2025-03-01","gold":["irdai-2024-interest"]}
-{"q":"In how many days must a reimbursement claim be settled?","on":"2025-03-01","gold":["irdai-2024-15days"]}
-{"q":"How long does the insurer have to answer my grievance?","on":"2025-03-01","gold":["irdai-2024-grievance"]}
-{"q":"What happens if the insurer ignores an Ombudsman award?","on":"2025-03-01","gold":["irdai-2024-award"]}
-{"q":"How long is the moratorium period?","on":"2025-03-01","gold":["irdai-2024-moratorium"]}
-{"q":"Does the Insurance Ombudsman charge a fee?","on":"2025-03-01","gold":["ombudsman-limit"]}
-{"q":"What is the time limit to approach the Ombudsman after a partial settlement?","on":"2025-03-01","gold":["ombudsman-who"]}
-{"q":"What is the maximum claim value the Ombudsman can hear?","on":"2025-03-01","gold":["ombudsman-limit"]}
-{"q":"Where can I complain online to the regulator?","on":"2025-03-01","gold":["bima-bharosa"]}
-{"q":"Has anyone lost a complaint about proportionate deduction?","on":"2025-03-01","gold":["aw-0115","aw-1299","aw-0156"]}
-{"q":"The insurer added nursing charges to the room rent when working out the ratio","on":"2025-03-01","gold":["aw-0018"]}
-{"q":"Ombudsman decision where the insurer gave no reasons for the deduction","on":"2025-03-01","gold":["aw-0493","aw-0142"]}
-{"q":"Was a deduction on a lens or implant ever overturned?","on":"2025-03-01","gold":["aw-1437"]}
-{"q":"Are infection control charges payable?","on":"2025-03-01","gold":["aw-0007"]}
-{"q":"Who must approve before a claim is repudiated?","on":"2025-03-01","gold":["irdai-2024-committee"]}
-{"q":"Must the insurer give interest at bank rate plus 2 percent?","on":"2021-06-01","gold":[]}
-{"q":"What is the weather in Pune today?","on":"2025-03-01","gold":[]}
-{"q":"Which insurer has the cheapest premium for a family of four?","on":"2025-03-01","gold":[]}
-{"q":"Is maternity covered in the first year?","on":"2025-03-01","gold":[]}
-{"q":"How do I claim a tax deduction under section 80D?","on":"2025-03-01","gold":[]}
-{"q":"Can I port my policy after a claim?","on":"2025-03-01","gold":[]}
-{"q":"Does my car insurance cover flood damage?","on":"2025-03-01","gold":[]}
-{"q":"What is the daily room rent limit?","on":"2025-03-01","insurer":"HDFC ERGO","gold":[]}
+{"q": "Can they cut my medicines because I took a costlier room?", "on": "2023-02-01", "gold": ["irdai-2020-proportionate"]}
+{"q": "Is a proportionate cut allowed on diagnostic tests?", "on": "2022-08-01", "gold": ["irdai-2020-proportionate"]}
+{"q": "Can the ICU bill be reduced in proportion to room rent?", "on": "2023-06-01", "gold": ["irdai-2020-icu"]}
+{"q": "My hospital charges the same for surgery in every room. Can the insurer still apply a proportionate deduction?", "on": "2023-06-01", "gold": ["irdai-2020-differential"]}
+{"q": "Does the insurer have to define associate medical expenses?", "on": "2023-06-01", "gold": ["irdai-2020-define"]}
+{"q": "Is the 2020 rule on proportionate deductions still in force?", "on": "2025-03-01", "gold": ["irdai-2024-master"]}
+{"q": "Can they cut my medicines because I took a costlier room?", "on": "2025-03-01", "gold": ["irdai-2024-master"], "insurer": null}
+{"q": "Which charges does New India cut if I take a higher room?", "on": "2025-03-01", "insurer": "New India", "gold": ["nia-ame"]}
+{"q": "What is the daily room rent limit?", "on": "2025-03-01", "insurer": "New India", "gold": ["nia-room"]}
+{"q": "What is the ICU limit per day under my New India policy?", "on": "2025-03-01", "insurer": "New India", "gold": ["nia-icu"]}
+{"q": "Is there a co-payment if I am treated in another zone?", "on": "2025-03-01", "insurer": "New India", "gold": ["nia-copay"]}
+{"q": "The letter only says 'as per policy terms'. Must they explain the partial disallowance?", "on": "2025-03-01", "gold": ["irdai-2024-partial", "irdai-2024-reasons"]}
+{"q": "How long can the insurer take to give final approval at discharge?", "on": "2025-03-01", "gold": ["irdai-2024-discharge"]}
+{"q": "How quickly must a cashless request be decided?", "on": "2025-03-01", "gold": ["irdai-2024-cashless"]}
+{"q": "Do I get interest if my claim is paid late?", "on": "2025-03-01", "gold": ["irdai-2024-interest"]}
+{"q": "In how many days must a reimbursement claim be settled?", "on": "2025-03-01", "gold": ["irdai-2024-15days"]}
+{"q": "How long does the insurer have to answer my grievance?", "on": "2025-03-01", "gold": ["irdai-2024-grievance"]}
+{"q": "What happens if the insurer ignores an Ombudsman award?", "on": "2025-03-01", "gold": ["irdai-2024-award"]}
+{"q": "How long is the moratorium period?", "on": "2025-03-01", "gold": ["irdai-2024-moratorium"]}
+{"q": "Does the Insurance Ombudsman charge a fee?", "on": "2025-03-01", "gold": ["ombudsman-limit"]}
+{"q": "What is the time limit to approach the Ombudsman after a partial settlement?", "on": "2025-03-01", "gold": ["ombudsman-who"]}
+{"q": "What is the maximum claim value the Ombudsman can hear?", "on": "2025-03-01", "gold": ["ombudsman-limit"]}
+{"q": "Where can I complain online to the regulator?", "on": "2025-03-01", "gold": ["bima-bharosa"]}
+{"q": "Has anyone lost a complaint about proportionate deduction?", "on": "2025-03-01", "gold": ["aw-0115", "aw-1299", "aw-0156", "aw-0860"]}
+{"q": "The insurer added nursing charges to the room rent when working out the ratio", "on": "2025-03-01", "gold": ["aw-0018"]}
+{"q": "Ombudsman decision where the insurer gave no reasons for the deduction", "on": "2025-03-01", "gold": ["aw-0493", "aw-0142", "aw-0367", "aw-1092"]}
+{"q": "Was a deduction on a lens or implant ever overturned?", "on": "2025-03-01", "gold": ["aw-1437", "aw-1441"]}
+{"q": "Are infection control charges payable?", "on": "2025-03-01", "gold": []}
+{"q": "Who must approve before a claim is repudiated?", "on": "2025-03-01", "gold": ["irdai-2024-committee"]}
+{"q": "Must the insurer give interest at bank rate plus 2 percent?", "on": "2021-06-01", "gold": []}
+{"q": "What is the weather in Pune today?", "on": "2025-03-01", "gold": []}
+{"q": "Which insurer has the cheapest premium for a family of four?", "on": "2025-03-01", "gold": []}
+{"q": "Is maternity covered in the first year?", "on": "2025-03-01", "gold": []}
+{"q": "How do I claim a tax deduction under section 80D?", "on": "2025-03-01", "gold": []}
+{"q": "Can I port my policy after a claim?", "on": "2025-03-01", "gold": []}
+{"q": "Does my car insurance cover flood damage?", "on": "2025-03-01", "gold": []}
+{"q": "What is the daily room rent limit?", "on": "2025-03-01", "insurer": "HDFC ERGO", "gold": []}
+{"q": "The hospital says its surgery fee is the same in every room. Did anyone get a proportionate cut reversed because of that?", "on": "2025-03-01", "gold": ["aw-0231", "irdai-2020-differential"], "set": "fresh"}
+{"q": "My policy says charges are limited to the entitled category. Does that allow a proportionate cut?", "on": "2025-03-01", "gold": ["aw-0121", "aw-0796"], "set": "fresh"}
+{"q": "Insurer used my old sum insured to calculate the deduction", "on": "2025-03-01", "gold": ["aw-0902"], "set": "fresh"}
+{"q": "They paid only the network package rate for my cataract surgery", "on": "2025-03-01", "gold": ["aw-0144"], "set": "fresh"}
+{"q": "Is a disposable probe used during an operation payable?", "on": "2025-03-01", "gold": ["aw-1551"], "set": "fresh"}
+{"q": "The TPA made its own rate table to call my bill unreasonable", "on": "2025-03-01", "gold": ["aw-0918"], "set": "fresh"}
+{"q": "Can I get anything if the insurer never gave me the policy terms?", "on": "2025-03-01", "gold": ["aw-0363", "aw-0142"], "set": "fresh"}
+{"q": "Are hospital service charges and admission charges covered?", "on": "2025-03-01", "gold": ["aw-0797", "aw-0766"], "set": "fresh"}
+{"q": "The insurer said my surgery should have been day care, so it paid less", "on": "2025-03-01", "gold": ["aw-1093"], "set": "fresh"}
+{"q": "Network hospital charged more than the agreed rate and the insurer cut my claim", "on": "2025-03-01", "gold": ["aw-0367"], "set": "fresh"}
+{"q": "They refused my room rent completely", "on": "2025-03-01", "gold": ["aw-1092"], "set": "fresh"}
+{"q": "Insurer says theatre charges cannot be more than 25% of the surgeon fee", "on": "2025-03-01", "gold": ["aw-0010"], "set": "fresh"}
+{"q": "Does my policy cover a trip to Dubai?", "on": "2025-03-01", "gold": [], "set": "fresh"}
+{"q": "How do I change my nominee?", "on": "2025-03-01", "gold": [], "set": "fresh"}
+{"q": "Which insurer has the cheapest premium?", "on": "2025-03-01", "gold": [], "set": "fresh"}
+{"q": "Is my hair transplant covered?", "on": "2025-03-01", "gold": [], "set": "fresh"}

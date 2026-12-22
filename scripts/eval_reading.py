@@ -29,16 +29,20 @@ def make(seed, held=True):
     return bill, total, pathlib.Path(f).read_bytes()
 
 
+methods = [("text heuristic", None), ("layout model", tagger)]
+if (ROOT / "models/layoutlmv3_bill").exists():
+    from lmv3 import LayoutLMv3Tagger  # noqa: E402
+    methods.append(("LayoutLMv3 (comparison)", LayoutLMv3Tagger()))
 res = {}
 sets = {"digital, unseen layouts": [make(10000 + i) for i in range(N)], "digital, familiar layouts": [make(20000 + i, False) for i in range(N // 2)]}
 for name, data in sets.items():
     words = [L.pdf_words(d) for *_, d in data]
-    for m, t in (("text heuristic", None), ("layout model", tagger)):
-        hit = got = want = exact = 0
+    for m, t in methods:
+        t1 = time.time(); hit = got = want = exact = 0
         for (bill, total, _), ws in zip(data, words):
             rows, info = L.parse_pages(ws, t, check=False); h = score(rows, bill); hit += h; got += len(rows); want += len(bill)
             exact += h == len(bill) == len(rows) and info["total"] is not None and abs(info["total"] - total) < .01
-        res.setdefault(name, {})[m] = {"bills": len(data), "line_precision": round(hit / got, 4), "line_recall": round(hit / want, 4), "bills_perfect": round(exact / len(data), 3)}
+        res.setdefault(name, {})[m] = {"bills": len(data), "line_precision": round(hit / got, 4), "line_recall": round(hit / want, 4), "bills_perfect": round(exact / len(data), 3), "seconds_per_bill": round((time.time() - t1) / len(data), 3)}
         print(name, m, res[name][m], flush=True)
 import pypdfium2  # noqa: E402
 hit = got = want = 0; t0 = time.time(); scans = []

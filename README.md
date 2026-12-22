@@ -13,7 +13,7 @@ and shows how much looks wrongly deducted.
 3. **Read the policy.** Clauses become rule fields (room limit, co-pay, deductible and so on). Every field must quote its source text and pass generated tests. If a test fails, the model gets the failure back and tries again.
 4. **Infer the insurer's rule.** Every plausible rule is run through an exact calculator over many possible line sortings. Bayes' rule scores each one by how close it lands to the amount paid. One option is always "no known rule explains this".
 5. **Ask one useful question** when the answer is unclear, chosen by how much it would narrow the rupee range.
-6. **Explain and dispute.** Date-aware search finds the rule that applied at the time. The app refuses when it has no source. The evidence pack is a PDF with the calculation and a draft letter, in English or Hindi.
+6. **Explain and dispute.** Date-aware search finds the rule that applied at the time, and a cross-encoder reranks the results. The app refuses when it has no source. The evidence pack is a PDF with the calculation and a draft letter, in English or Hindi.
 
 "Compare policies" runs the same bill through several policies.
 
@@ -129,7 +129,8 @@ it refuses 62%. Without the citation check it refuses 0%.
 ## Limits
 
 - **No real bills were used.** Claims, bills and errors are generated. Real accuracy is unknown until it is tried on real, consented, anonymised documents.
-- The legal text in `data/corpus.jsonl` is mostly paraphrase with short quotes, taken from the sources linked in each entry. Some links are secondary sources. Check the original before relying on it.
+- The rules library (`data/corpus.jsonl`) has 71 entries: summaries with short quotes, each linked to its source. The 2020 IRDAI circular and the Ombudsman award figures were checked against the original documents. The 2024 circulars were read from copies on third-party sites. Check the original before relying on it.
+- The awards were picked because they concern room rent, proportionate cuts, co-pay or non-payable items. They are examples, not odds of winning.
 - Policy porting is not built.
 - This is an estimate, not legal advice.
 
@@ -154,5 +155,5 @@ Saved cases expire after 30 days.
 
 ## Licences of what it builds on
 
-all-MiniLM-L6-v2 and Qwen3 0.6B: Apache 2.0. Qwen2.5 3B: Qwen Research Licence, which is non-commercial.
+all-MiniLM-L6-v2, ms-marco-MiniLM-L6-v2 and Qwen3 0.6B: Apache 2.0. LayoutLMv3 (comparison only, not shipped): CC BY-NC-SA 4.0. Qwen2.5 3B: Qwen Research Licence, which is non-commercial.
 Medicine names: junioralive/Indian-Medicine-Dataset, MIT.

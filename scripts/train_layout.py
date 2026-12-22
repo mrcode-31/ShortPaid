@@ -1,21 +1,16 @@
 """Train the layout tagger on generated bills. Test layouts use headings, column orders and fonts never seen in training."""
-import pathlib, random, sys, time
+import pathlib, sys, time
 
 import numpy as np
 import torch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from shortpaid import billgen as B, layout as L, minilm, synth  # noqa: E402
+from layout_data import training_pages  # noqa: E402
+from shortpaid import billgen as B, layout as L, minilm  # noqa: E402
 
 torch.manual_seed(0); np.random.seed(0)
 BUDGET = float(sys.argv[1]) if len(sys.argv) > 1 else 420
-
-
-def bills(seed, hospital, held_out=False):
-    r = random.Random(seed)
-    pol = synth.make_policy(r)
-    return B.draw(synth.make_bill(r, synth.Hospital(hospital, .8), pol), r, held_out)[0]
 
 
 class Tagger(torch.nn.Module):
@@ -36,17 +31,11 @@ class Tagger(torch.nn.Module):
 
 tok = minilm.tokenizer(16); tok.no_padding()
 t0, data = time.time(), []
-g = random.Random(5)
-for i in range(1100):
-    for p in bills(i, i % 90):
-        ws = L.reading_order(p.words())
-        # Shift, stretch and jitter so the model learns relations between columns, not absolute positions.
-        dx, dy, sx = g.uniform(-15, 15), g.uniform(-60, 60), g.uniform(.93, 1.05)
-        ws = [(w, tuple(np.array(b) * [sx, 1, sx, 1] + [dx, dy, dx, dy] + g.uniform(-1, 1)), t, r) for w, b, t, r in ws]
-        ids, box, first = L.encode(ws, tok)
-        y = [B.TAGS.index(ws[k][2]) if k >= 0 else -100 for k in first]
-        for a, b in L.windows(len(ids)):
-            data.append((ids[a:b], box[a:b], y[a:b]))
+for ws in training_pages():
+    ids, box, first = L.encode(ws, tok)
+    y = [B.TAGS.index(ws[k][2]) if k >= 0 else -100 for k in first]
+    for a, b in L.windows(len(ids)):
+        data.append((ids[a:b], box[a:b], y[a:b]))
 data.sort(key=lambda d: len(d[0]))
 bs = 8
 batches = [data[i:i + bs] for i in range(0, len(data), bs)]

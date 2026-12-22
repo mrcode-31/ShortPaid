@@ -13,6 +13,8 @@ import numpy as np
 from .clauses import numbers
 from .llm import LLMError, redact
 
+ASKS_CASES = re.compile(r"\b(award|ombudsman decision|anyone|ever|past|case|lost|won)\b", re.I)
+RULE_BONUS, REFUSE_BELOW = 2.0, -3.0      # reranker settings, chosen on the original questions only
 CORPUS = Path(__file__).resolve().parent.parent / "data" / "corpus.jsonl"
 STOP = set("a an the of to in on for is are was be by it its and or with from at as my your i me do does did can what how when which that this if they them their we not no any there has have had will would should could may much many".split())
 
@@ -24,10 +26,10 @@ def toks(t):
 
 
 class Index:
-    def __init__(self, embed, path=CORPUS):
+    def __init__(self, embed, path=CORPUS, rerank=None):
         self.docs = [json.loads(x) for x in Path(path).read_text().splitlines() if x.strip()]
         self.by_id = {d["id"]: d for d in self.docs}
-        self.embed = embed
+        self.embed, self.rerank = embed, rerank
         bodies = [f"{d['title']}. {d['text']} {d.get('quote') or ''}" for d in self.docs]
         self.bodies = bodies
         self.vec = embed(bodies)
@@ -57,7 +59,7 @@ class Index:
                 ok[i] = False
         return ok
 
-    def search(self, q, on=None, kinds=None, insurer=None, k=5, mode="hybrid", filtered=True):
+    def search(self, q, on=None, kinds=None, insurer=None, k=5, mode="hybrid", filtered=True, rerank=True):
         lex, den = self.bm25(q), self.vec @ self.embed([q])[0]
         ok = self.allowed(on, kinds, insurer) if filtered else np.ones(len(self.docs), bool)
         if mode == "bm25":
@@ -66,28 +68,40 @@ class Index:
             s = den
         else:                               # reciprocal rank fusion, then the raw similarity settles close calls
             s = sum(1 / (20 + np.argsort(np.argsort(-np.where(ok, x, -1e9), kind="stable"))) for x in (lex, den)) + .02 * den
-            if not re.search(r"\b(award|ombudsman decision|anyone|ever|past|case|lost|won)\b", q, re.I):
+            if not ASKS_CASES.search(q):
                 s = s + np.array([0 if d["kind"] == "award" else .012 for d in self.docs])     # rules outrank examples
         s = np.where(ok, s, -1e9)
-        order = [i for i in np.argsort(-s, kind="stable")[:k] if ok[i]]
-        return [{**self.docs[i], "similarity": round(float(den[i]), 3), "lexical": round(float(lex[i]), 2)} for i in order]
+        rerank = self.rerank if rerank and mode == "hybrid" else None
+        order = [i for i in np.argsort(-s, kind="stable")[:12 if rerank else k] if ok[i]]
+        rel = {}
+        if rerank and order:                # a cross-encoder reads the question with each candidate
+            rel = dict(zip(order, map(float, rerank(q, [f"{self.docs[i]['title']}. {self.docs[i]['text']}" for i in order]))))
+            order = sorted(order, key=lambda i: -rel[i] - RULE_BONUS * (self.docs[i]["kind"] != "award" and not ASKS_CASES.search(q)))[:k]
+        return [{**self.docs[i], "relevance": rel.get(i), "similarity": round(float(den[i]), 3), "lexical": round(float(lex[i]), 2)} for i in order]
 
     def similar_disputes(self, query, k=4):
         """Comparable awards, always including at least one the policyholder lost."""
-        hits = self.search(query, kinds=["award"], k=30)
+        hits = self.search(query, kinds=["award"], k=30, rerank=False)
         top = hits[:k]
         if not any(d["outcome"] == "lost" for d in top):
             lost = next((d for d in hits if d["outcome"] == "lost"), None)
             top = top[:k - 1] + [lost] if lost else top
         return top
 
+    def _covered(self, question, hits):
+        """Is any hit about the question at all?"""
+        if not hits:
+            return False
+        if self.rerank:
+            return max(h["relevance"] for h in hits) >= REFUSE_BELOW
+        q = {w for w in toks(question) if w in self.idf or len(w) > 3}
+        cover = max(sum(self.idf.get(w, 5) for w in q if w in self.tf[self.docs.index(self.by_id[h["id"]])]) / max(sum(self.idf.get(w, 5) for w in q), 1e-9) for h in hits)
+        return hits[0]["similarity"] >= .5 or (hits[0]["similarity"] >= .30 and cover >= .22)
+
     def answer(self, question, on=None, insurer=None, llm=None, check=True):
         question = redact(question)[:600]
         hits = self.search(question, on, insurer=insurer, k=4)
-        q = {w for w in toks(question) if w in self.idf or len(w) > 3}
-        cover = max((sum(self.idf.get(w, 5) for w in q if w in self.tf[self.docs.index(self.by_id[h["id"]])]) / max(sum(self.idf.get(w, 5) for w in q), 1e-9)
-                     for h in hits), default=0)
-        if check and (not hits or hits[0]["similarity"] < .30 or (cover < .22 and hits[0]["similarity"] < .5)):
+        if check and not self._covered(question, hits):
             return _refuse("Nothing in the library covers this.", hits)
         if llm is None:
             h = hits[0]

@@ -17,7 +17,6 @@ clauses = {"tests": tests, "models": {label(p): p["row"] for p in parts}}
 (R / "clauses.json").write_text(json.dumps(clauses, indent=1))
 
 c, f, g = load("claims.json"), load("classifier.json"), load("rag.json")
-a, b = (g[f"answers {w} citation check (extractive)"] for w in ("with", "without"))
 lm, us = load("parts/llm_baseline.json"), load("parts/llm_baseline_ours.json")
 md = f"""**Finding wrong deductions.** {c['claims']} generated claims, {c['wrong_cuts']} with a planted error and {c['correct_claims']} settled correctly.
 "Unfamiliar item names" uses wording the classifier never saw, and is the better guide to real use.
@@ -48,12 +47,15 @@ A frontier model would probably do much better and has not been tested.
 The hard clauses are typical policy sentences with traps. A bug found on them was fixed, so the 3B rows on that column are a little optimistic.
 The app uses the last method when a language model is on, shows the quote behind each field, and asks you to confirm it.
 
-**Finding the right rule.** {g['questions']} questions with an answer in the corpus. Settings were tuned on these questions, so expect lower numbers on new ones.
+**Finding the right rule.** {g['fresh']['questions']} fresh questions, written before the search was tried on them, and {g['tuned']['questions']} that were used for tuning.
 
-{table(["Search", "Right first", "Out-of-date or wrong-insurer result in top 3"], [[k, pct(v['top1']), pct(v['out_of_date_or_wrong_insurer_in_top3'])] for k, v in g['retrieval'].items()])}
+{table(["Search", "Right first, fresh", "Right first, tuned", "Out-of-date or wrong-insurer result in top 3, tuned"], [[k, pct(v['top1']), pct(g['tuned']['retrieval'][k]['top1']), pct(g['tuned']['retrieval'][k]['out_of_date_or_wrong_insurer_in_top3'])] for k, v in g['fresh']['retrieval'].items()])}
 
-Answers quote the right source for {pct(a['answered_with_right_source'])} of these questions and the wrong one for {pct(a['answered_with_wrong_source'])}. Of {g['unanswerable']} questions the corpus cannot answer,
-it refuses {pct(a['refused_when_unanswerable'])}. Without the citation check it refuses {pct(b['refused_when_unanswerable'])}.
+For questions the library cannot answer, the app should refuse.
+
+{table(["Version", f"Refused, fresh ({g['fresh']['unanswerable']})", f"Refused, tuned ({g['tuned']['unanswerable']})"], [[k, pct(v['refused_when_unanswerable']), pct(g['tuned']['answers'][k]['refused_when_unanswerable'])] for k, v in g['fresh']['answers'].items()])}
+
+These sets are small, so one question moves a fresh score by {100 / g['fresh']['questions']:.0f} points.
 """
 p = ROOT / "README.md"
 s = p.read_text()
