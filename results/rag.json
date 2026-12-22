@@ -1,0 +1,42 @@
+{
+ "questions": 29,
+ "unanswerable": 8,
+ "retrieval": {
+  "keyword only": {
+   "top1": 0.793,
+   "top3": 0.862,
+   "mrr": 0.829,
+   "out_of_date_or_wrong_insurer_in_top3": 0.0
+  },
+  "vector only": {
+   "top1": 0.828,
+   "top3": 0.931,
+   "mrr": 0.879,
+   "out_of_date_or_wrong_insurer_in_top3": 0.0
+  },
+  "hybrid": {
+   "top1": 0.897,
+   "top3": 0.897,
+   "mrr": 0.905,
+   "out_of_date_or_wrong_insurer_in_top3": 0.0
+  },
+  "hybrid, no date filter": {
+   "top1": 0.862,
+   "top3": 0.931,
+   "mrr": 0.891,
+   "out_of_date_or_wrong_insurer_in_top3": 0.414
+  }
+ },
+ "answers with citation check (extractive)": {
+  "answered_with_right_source": 0.897,
+  "answered_with_wrong_source": 0.069,
+  "refused_when_unanswerable": 0.625,
+  "seconds_per_question": 0.01
+ },
+ "answers without citation check (extractive)": {
+  "answered_with_right_source": 0.897,
+  "answered_with_wrong_source": 0.103,
+  "refused_when_unanswerable": 0.0,
+  "seconds_per_question": 0.01
+ }
+}

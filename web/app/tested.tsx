@@ -1,0 +1,37 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { api, pct, rs } from "./lib";
+
+type V = { mean_rupee_error: number; median_rupee_error: number; wrong_cuts_caught: number; false_flags: number; range_contains_truth: number; right_reason: number };
+type M = { synthetic: { accuracy: number }; final_test: { accuracy: number; macro_f1: number; ece: number } };
+type R = {
+  claims: { claims: number; wrong_cuts: number; correct_claims: number; versions: Record<string, V> };
+  classifier: { final_test_lines: number; models: Record<string, M> };
+  reading: Record<string, Record<string, { bills: number; line_precision: number; line_recall: number }>>;
+  rag: { questions: number; unanswerable: number; retrieval: Record<string, { top1: number; top3: number; out_of_date_or_wrong_insurer_in_top3: number }> };
+  clauses?: { tests: Record<string, number>; models: Record<string, Record<string, number>> };
+};
+
+export default function Tested() {
+  const [r, setR] = useState<R | null>(null);
+  const [err, setErr] = useState("");
+  useEffect(() => { api<R>("results").then(setR, (e: Error) => setErr(e.message)); }, []);
+  if (!r) return <div className="wrap answer"><p>{err || "Loading results…"}</p></div>;
+  const full = r.claims.versions["full system"];
+  return (
+    <>
+      <div className="answer found"><div className="wrap"><h1>It caught {pct(full.wrong_cuts_caught)} of wrong deductions and wrongly flagged {pct(full.false_flags)} of correct ones</h1>
+        <p>Measured on {r.claims.claims} synthetic claims: {r.claims.wrong_cuts} with a planted error and {r.claims.correct_claims} settled correctly. These are generated claims, not real ones, so expect lower numbers on real bills.</p></div></div>
+      <div className="wrap">
+        <section><h2>What happens when a part is removed</h2><div className="scroll"><table style={{ minWidth: 720 }}><thead><tr><th>Version</th><th className="n">Average rupee error</th><th className="n">Wrong cuts caught</th><th className="n">False flags</th><th className="n">Right reason</th><th className="n">Range holds the truth</th></tr></thead>
+          <tbody>{Object.entries(r.claims.versions).map(([k, v]) => <tr key={k} className={k === "full system" ? "hit" : ""}><td>{k[0].toUpperCase() + k.slice(1)}</td><td className="n">{rs(v.mean_rupee_error)}</td><td className="n">{pct(v.wrong_cuts_caught)}</td><td className="n">{pct(v.false_flags)}</td><td className="n">{pct(v.right_reason)}</td><td className="n">{pct(v.range_contains_truth)}</td></tr>)}</tbody></table></div></section>
+        <section><h2>Sorting bill lines into types</h2><p className="soft">{r.classifier.final_test_lines} lines written separately from the training generator, with wording it had not seen. Calibration error is the gap between how sure the model is and how often it is right.</p><div className="scroll"><table><thead><tr><th>Model</th><th className="n">Accuracy</th><th className="n">Macro F1</th><th className="n">Calibration error</th></tr></thead>
+          <tbody>{Object.entries(r.classifier.models).map(([k, v]) => <tr key={k}><td>{k[0].toUpperCase() + k.slice(1)}</td><td className="n">{pct(v.final_test.accuracy)}</td><td className="n">{v.final_test.macro_f1.toFixed(2)}</td><td className="n">{(100 * v.final_test.ece).toFixed(1)}%</td></tr>)}</tbody></table></div></section>
+        <section className="two"><div><h2>Reading bills</h2><table><thead><tr><th>Bills and method</th><th className="n">Lines found</th></tr></thead><tbody>{Object.entries(r.reading).filter(([k]) => k.includes("layouts")).flatMap(([k, v]) => Object.entries(v).map(([m, x]) => <tr key={k + m}><td>{k[0].toUpperCase() + k.slice(1)}, {m}</td><td className="n">{pct(x.line_recall)}</td></tr>))}</tbody></table></div>
+          <div><h2>Finding the right rule</h2><table><thead><tr><th>Search method</th><th className="n">Right first</th><th className="n">Out-of-date results</th></tr></thead><tbody>{Object.entries(r.rag.retrieval).map(([k, v]) => <tr key={k}><td>{k[0].toUpperCase() + k.slice(1)}</td><td className="n">{pct(v.top1)}</td><td className="n">{pct(v.out_of_date_or_wrong_insurer_in_top3)}</td></tr>)}</tbody></table></div></section>
+        {r.clauses && <section><h2>Turning policy wording into rules</h2><p className="soft">Share of clauses where every rule was read exactly right.</p><div className="scroll"><table><thead><tr><th>Method</th>{Object.entries(r.clauses.tests).map(([k, n]) => <th key={k} className="n">{k} ({n})</th>)}</tr></thead><tbody>{Object.entries(r.clauses.models).map(([k, v]) => <tr key={k}><td>{k}</td>{Object.keys(r.clauses!.tests).map((c) => <td key={c} className="n">{v[c] === undefined ? "" : pct(v[c])}</td>)}</tr>)}</tbody></table></div></section>}
+      </div>
+    </>
+  );
+}

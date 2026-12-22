@@ -1,0 +1,189 @@
+text,category
+RM RENT-PVT (4 DAYS),room
+Bed chg sharing AC,room
+WARD STAY MALE GENERAL,room
+Delux rm 302 tariff,room
+Stay charges - Single Occupancy,room
+Bed/Day - Semi Pvt B wing,room
+Room (non AC),room
+Hospital stay room category B,room
+Maternity ward bed,room
+Cabin charges,room
+Isolation room per day,room
+MICU 2 days,icu
+Intensive cardiac care stay,icu
+HDU per day,icu
+Step down ICU,icu
+Neonatal intensive care,icu
+CTVS ICU bed w/ monitor,icu
+Critical care bed chgs,icu
+Neuro ICU stay,icu
+SICU-BED 04,icu
+Nurse charges per shift,nursing
+Nursing & care,nursing
+NSG CHG WARD,nursing
+Sister charges night,nursing
+Inj administration by staff,nursing
+Private duty nurse 12hr,nursing
+Nursing station chgs,nursing
+Vital monitoring by nursing staff,nursing
+DR. MEHTA VISIT IP,professional
+Surgeons fees - lap chole,professional
+ANAES FEE,professional
+Asst. Surgeon,professional
+Gastroenterologist opinion,professional
+IP Consultation - Dr S Rao,professional
+Procedure fee - appendicectomy,professional
+Physio bedside x3,professional
+Visiting consultant (night),professional
+Emergency physician fees,professional
+Paediatrician attendance at birth,professional
+Ortho opinion,professional
+Resident doctor round,professional
+Primary consultant 2 visits/day,professional
+Operating surgeon charge TKR,professional
+Pain mgmt specialist fee,professional
+Psychiatrist review,professional
+Delivery charges - obstetrician,professional
+OT CHGS,ot
+Theatre hire 3 hrs,ot
+Major OT A slab,ot
+Cathlab usage,ot
+O.T. instruments charges,ot
+Lap tower usage,ot
+C arm usage,ot
+Operation room complex fee,ot
+Boyles apparatus,ot
+Endo suite usage,ot
+OT nitrous + O2,ot
+Microscope charges (OT),ot
+Birthing suite,ot
+INJ PANTOP 40,pharmacy
+Zofer 4 inj,pharmacy
+T. Shelcal 500,pharmacy
+Combiflam tab 10s,pharmacy
+Duolin respules,pharmacy
+IVF NS 100ML,pharmacy
+Taxim O 200,pharmacy
+Lantus cartridge,pharmacy
+Thrombophob gel,pharmacy
+Perfalgan 100ml,pharmacy
+Magnex forte 1.5g,pharmacy
+Syp Ascoril LS,pharmacy
+Drugs issued - ward,pharmacy
+Inj Colistin 2MIU,pharmacy
+Tab Thyronorm 50mcg,pharmacy
+Betadine ointment 20g,pharmacy
+Glucose 25% 100ml,pharmacy
+Pharmacy IP credit bill 8812,pharmacy
+Packed red cells 1 unit,pharmacy
+FFP 2 units,pharmacy
+Telma 40,pharmacy
+Optineuron amp,pharmacy
+Inj. Tetanus toxoid,pharmacy
+Lignocaine 2% 30ml,pharmacy
+Medicine returns adj.,pharmacy
+Oxygen cylinder hrs,pharmacy
+Glycomet GP2,pharmacy
+Dulcolax supp,pharmacy
+Augmentin DDS,pharmacy
+Targocid 400,pharmacy
+Voluven 6%,pharmacy
+Sevoflurane 250ml,pharmacy
+Isovue contrast 50ml,pharmacy
+Inj Lovenox 60,pharmacy
+SYRINGE 10CC BD,consumable
+Venflon 18,consumable
+Gloves 7.5 sterile pair,consumable
+Tegaderm film,consumable
+Romovac drain 14,consumable
+Vicryl 1-0 RB,consumable
+PPE kit,consumable
+N95 mask,consumable
+Trocar 11mm disp,consumable
+Bipolar cable disp,consumable
+Diathermy plate,consumable
+Infusion pump line PMO,consumable
+Hemolok clips,consumable
+Surgicel 4x8,consumable
+Mackintosh sheet,consumable
+Dynaplast roll,consumable
+Underpads,consumable
+Cap & mask disposable,consumable
+OT disposables pack,consumable
+Epidural set,consumable
+Triple lumen catheter,consumable
+Bain circuit,consumable
+Guide wire 0.035,consumable
+Balloon inflation device,consumable
+Sterile gown,consumable
+Transducer kit pressure,consumable
+Condom catheter,consumable
+Knee brace,consumable
+Glucometer strips,consumable
+Stapler reload 60mm,consumable
+XIENCE DES 3.0X28,implant
+Locking plate distal radius 5H,implant
+TKR femoral size C,implant
+Tibial insert 9mm,implant
+AcrySof IQ,implant
+Ultrapro mesh 15x15,implant
+Bioabsorbable screw ACL,implant
+Dual chamber PPM,implant
+Ureteric stent 5Fr,implant
+Pedicle screw 6.5,implant
+Cochlear device,implant
+Dynamic hip screw set,implant
+Philos plate,implant
+Bipolar prosthesis 45,implant
+Mitral mechanical valve,implant
+Vascular graft PTFE,implant
+CXR PA view,diagnostic
+Hb TLC DLC,diagnostic
+USG KUB,diagnostic
+MRCP,diagnostic
+NCCT head,diagnostic
+Sr. bilirubin,diagnostic
+Widal,diagnostic
+Echo screening,diagnostic
+Sputum AFB,diagnostic
+TMT,diagnostic
+Blood grouping & Rh,diagnostic
+HBsAg rapid,diagnostic
+Biopsy reporting,diagnostic
+BSL F/PP,diagnostic
+Amylase lipase,diagnostic
+Holter 24h,diagnostic
+EEG,diagnostic
+Doppler both legs,diagnostic
+Covid antigen,diagnostic
+PET CT whole body,diagnostic
+Cross match,diagnostic
+Investigations - IP,diagnostic
+Na/K/Cl,diagnostic
+Fundus photo,diagnostic
+Peripheral smear,diagnostic
+CAG,diagnostic
+Mammography,diagnostic
+IP File chgs,non_medical
+Regn & admn fee,non_medical
+Attender meals,non_medical
+Diet - patient,non_medical
+Bio waste,non_medical
+Xerox / record copy,non_medical
+Hygiene kit,non_medical
+Water bottle 1L,non_medical
+Parking,non_medical
+TV + wifi,non_medical
+Hosp. surcharge 10%,non_medical
+Misc service fee,non_medical
+Insurance processing charge,non_medical
+Extra bed attendant,non_medical
+Linen & laundry,non_medical
+Birth certificate,non_medical
+Mortuary van,non_medical
+Diapers adult,non_medical
+Comb and powder,non_medical
+Housekeeping per day,non_medical
+Ambulance equipment sanitisation,non_medical
+Admin overhead,non_medical

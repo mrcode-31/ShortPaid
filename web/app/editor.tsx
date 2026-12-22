@@ -1,0 +1,114 @@
+"use client";
+
+import { useState } from "react";
+import { api, type Case, CATS, type Cat, catName, emptyPolicy, type Lang, type Line, type Policy, rs, top } from "./lib";
+
+type Fix = { row: number; from: number; to: number; why: string };
+type BillCheck = { sum: number; total: number | null; matches: boolean; fixes: Fix[]; suggestions: Fix[][] };
+type Terms = { terms: Record<string, { value: number | boolean | string; quote: string }>; model: string };
+const blank: Line = { description: "", amount: 0, qty: 1, probs: null, confirmed: false };
+
+const numeric: [keyof Policy, string, string][] = [
+  ["sum_insured", "Sum insured (₹)", "500000"], ["room_cap", "Room limit per day (₹)", "No limit"], ["room_cap_pct", "or room limit (% of sum insured)", "No limit"], ["icu_cap", "ICU limit per day (₹)", "No limit"],
+  ["icu_cap_pct", "or ICU limit (% of sum insured)", "No limit"], ["copay_pct", "Co-payment (%)", "0"], ["deductible", "Deductible (₹)", "0"], ["sublimit", "Limit for this treatment (₹)", "No limit"],
+];
+
+export default function Editor({ start, busy, serverError, onDone, lang }: { start: Case | null; busy: boolean; serverError: string; onDone: (c: Case) => void; lang: Lang }) {
+  const [lines, setLines] = useState<Line[]>([{ ...blank }]);
+  const [policy, setPolicy] = useState<Policy>({ ...emptyPolicy });
+  const [meta, setMeta] = useState({ paid: "", start: "", admitted: "", insurer: "" });
+  const [quotes, setQuotes] = useState<string[]>([]);
+  const [check, setCheck] = useState<BillCheck | null>(null);
+  const [wording, setWording] = useState("");
+  const [wait, setWait] = useState("");
+  const [note, setNote] = useState("");
+  const [err, setErr] = useState("");
+  const total = lines.reduce((s, l) => s + (l.amount || 0), 0);
+  const edit = (i: number, p: Partial<Line>) => setLines(lines.map((l, k) => (k === i ? { ...l, ...p } : l)));
+
+  const work = async (label: string, fn: () => Promise<void>) => {
+    setWait(label);
+    setErr("");
+    try { await fn(); } catch (e) { setErr((e as Error).message); } finally { setWait(""); }
+  };
+  const readBill = (f?: File) => f && work("Reading the bill. A scan can take about 10 seconds a page.", async () => {
+    const b = new FormData();
+    b.append("file", f);
+    const r = await api<{ lines: Line[]; check: BillCheck }>("read-bill", b);
+    setLines(r.lines);
+    setCheck(r.check);
+  });
+  const applyTerms = (r: Terms) => {
+    const keys = Object.keys(r.terms);
+    if (!keys.length) { setNote("We found no payment rules in this wording. Fill in the fields yourself."); return; }
+    setPolicy((p) => ({ ...p, ...Object.fromEntries(keys.map((k) => [k, r.terms[k].value])) }));
+    setQuotes(keys.map((k) => r.terms[k].quote));
+    setNote(`We filled in ${keys.length} ${keys.length === 1 ? "field" : "fields"} from the wording. Check each one against the quotes below.`);
+  };
+  const readPolicy = (f?: File) => f && work("Reading the policy. A long wording can take a few minutes.", async () => {
+    const b = new FormData();
+    b.append("file", f);
+    applyTerms(await api<Terms>("read-policy", b));
+  });
+  const submit = () => {
+    const good = lines.filter((l) => l.description.trim() && l.amount > 0);
+    if (!good.length) return setErr("Add at least one bill line with an amount.");
+    if (meta.paid === "" || Number.isNaN(+meta.paid)) return setErr("Enter the amount the insurer paid.");
+    if (!(policy.sum_insured > 0)) return setErr("Enter the sum insured.");
+    setErr("");
+    onDone({ claim: { policy, lines: good, paid: +meta.paid, policy_start: meta.start || null, admitted_on: meta.admitted || null, differential_billing: null }, insurer: meta.insurer.trim() || null, clauses: quotes });
+  };
+  const fill = () => {
+    if (!start) return;
+    setLines(start.claim.lines);
+    setPolicy(start.claim.policy);
+    setQuotes(start.clauses);
+    setMeta({ paid: String(start.claim.paid), start: start.claim.policy_start ?? "", admitted: start.claim.admitted_on ?? "", insurer: start.insurer ?? "" });
+  };
+
+  return (
+    <div className="wrap">
+      <section style={{ borderTop: 0 }}>
+        <h1>Check your own claim</h1>
+        <p style={{ marginTop: 14 }}>You need the hospital bill, the policy wording and the amount the insurer paid. Files are read in memory and not kept.</p>
+        {start && <button className="plain" onClick={fill}>Start from the claim you were just looking at</button>}
+        {wait && <p className="note" role="status">{wait}</p>}
+      </section>
+      <section>
+        <h2>The bill</h2>
+        <label>Upload a PDF or photo<input id="bill-file" type="file" accept=".pdf,image/*" disabled={!!wait} onChange={(e) => { void readBill(e.target.files?.[0]); e.target.value = ""; }} /></label>
+        {check && (check.total === null ? <p className="note">We found no printed total, so we could not check the sum. Compare the lines with your bill.</p>
+          : check.matches ? <p className="note">The lines add up to the printed total of {rs(check.total)}.{check.fixes.map((f) => ` We corrected line ${f.row + 1} from ${rs(f.from)} to ${rs(f.to)}, because quantity × rate gives that amount.`)}</p>
+            : <div className="note"><p>The lines add up to {rs(check.sum)}, but the bill says {rs(check.total)}. Check the amounts below.</p>
+              {check.suggestions.map((s, i) => <p key={i}><button className="plain" onClick={() => { setLines(lines.map((l, k) => { const f = s.find((x) => x.row === k); return f ? { ...l, amount: f.to } : l; })); setCheck({ ...check, sum: check.total!, matches: true, suggestions: [], fixes: [] }); }}>Use {s.map((f) => `${rs(f.to)} for line ${f.row + 1}`).join(" and ")}</button> <span className="soft">({s.map((f) => f.why).join(", ")})</span></p>)}</div>)}
+        <div className="scroll"><table style={{ marginTop: 14, minWidth: 620 }}><thead><tr><th>Description</th><th style={{ width: 190 }}>Type</th><th style={{ width: 90 }}>Qty/days</th><th style={{ width: 130 }}>Amount (₹)</th><th style={{ width: 70 }} /></tr></thead>
+          <tbody>{lines.map((l, i) => (
+            <tr key={i}><td><input id={`d${i}`} aria-label={`Description, line ${i + 1}`} value={l.description} placeholder="Room rent" onChange={(e) => edit(i, l.confirmed ? { description: e.target.value } : { description: e.target.value, probs: null })} /></td>
+              <td><select id={`t${i}`} aria-label={`Type, line ${i + 1}`} value={l.probs ? top(l.probs) : ""} onChange={(e) => edit(i, e.target.value ? { probs: { [e.target.value]: 1 }, confirmed: true } : { probs: null, confirmed: false })}><option value="">Work it out</option>{CATS.map((c: Cat) => <option key={c} value={c}>{catName[c][lang === "hi" ? 1 : 0]}</option>)}</select></td>
+              <td><input id={`q${i}`} aria-label={`Quantity, line ${i + 1}`} type="number" min={0.01} step="any" value={l.qty || ""} onChange={(e) => edit(i, { qty: +e.target.value })} /></td>
+              <td><input id={`a${i}`} aria-label={`Amount, line ${i + 1}`} type="number" min={0} step="any" value={l.amount || ""} onChange={(e) => edit(i, { amount: +e.target.value })} /></td>
+              <td><button className="plain small" aria-label={`Remove line ${i + 1}`} onClick={() => setLines(lines.length > 1 ? lines.filter((_, k) => k !== i) : [{ ...blank }])}>Remove</button></td></tr>))}</tbody></table></div>
+        <div className="row" style={{ marginTop: 12 }}><button className="chip" onClick={() => setLines([...lines, { ...blank }])}>Add a line</button><strong>Total {rs(total)}</strong><span className="small soft">For room rent, put the number of days in Qty.</span></div>
+      </section>
+      <section>
+        <h2>The policy</h2>
+        <div className="two"><label>Upload the policy wording (PDF)<input id="policy-file" type="file" accept=".pdf" disabled={!!wait} onChange={(e) => { void readPolicy(e.target.files?.[0]); e.target.value = ""; }} /></label>
+          <label>or paste the room rent and co-payment clauses<textarea id="wording" rows={3} value={wording} onChange={(e) => setWording(e.target.value)} /><button className="chip" style={{ justifySelf: "start", marginTop: 6 }} disabled={!!wait || wording.trim().length < 10} onClick={() => work("Reading the clauses.", async () => applyTerms(await api<Terms>("read-policy-text", { text: wording })))}>Read these clauses</button></label></div>
+        {note && <div className="note" role="status"><p>{note}</p>{quotes.map((q, i) => <p key={i} className="small">“{q}”</p>)}</div>}
+        <div className="grid">{numeric.map(([k, name, ph]) => <label key={k}>{name}<input id={k} type="number" min={0} step="any" placeholder={ph} value={(policy[k] as number | null) || ""} onChange={(e) => setPolicy({ ...policy, [k]: e.target.value === "" ? (k === "copay_pct" || k === "deductible" || k === "sum_insured" ? 0 : null) : +e.target.value })} /></label>)}
+          <label>If the room costs more than the limit, the policy cuts<select id="room_scope" value={policy.room_scope} onChange={(e) => setPolicy({ ...policy, room_scope: e.target.value as Policy["room_scope"] })}><option value="unspecified">I don&apos;t know</option><option value="associated">Room, nursing, doctors and theatre</option><option value="room_only">Room rent only</option><option value="all">Every charge on the bill</option></select></label></div>
+        {([["cap_includes_nursing", "The room limit also covers nursing (“room, boarding and nursing”)"], ["excludes_non_medical", "Non-medical items are not covered"], ["excludes_consumables", "Consumables are not covered"]] as const).map(([k, name]) => <label key={k} className="check"><input id={k} type="checkbox" checked={policy[k]} onChange={(e) => setPolicy({ ...policy, [k]: e.target.checked })} />{name}</label>)}
+      </section>
+      <section>
+        <h2>The payment</h2>
+        <div className="grid"><label>Amount the insurer paid (₹)<input id="paid" type="number" min={0} step="any" value={meta.paid} onChange={(e) => setMeta({ ...meta, paid: e.target.value })} /></label>
+          <label>Policy start or last renewal<input id="start" type="date" value={meta.start} onChange={(e) => setMeta({ ...meta, start: e.target.value })} /></label>
+          <label>Date of admission<input id="admitted" type="date" value={meta.admitted} onChange={(e) => setMeta({ ...meta, admitted: e.target.value })} /></label>
+          <label>Insurer<input id="insurer" value={meta.insurer} onChange={(e) => setMeta({ ...meta, insurer: e.target.value })} /></label></div>
+        <p className="small soft">The start date decides which IRDAI rules applied to your policy.</p>
+        {(err || serverError) && <p className="err" role="alert">{err || serverError}</p>}
+        <button className="btn" disabled={busy || !!wait} onClick={submit}>{busy ? "Checking…" : "Check this claim"}</button>
+      </section>
+    </div>
+  );
+}

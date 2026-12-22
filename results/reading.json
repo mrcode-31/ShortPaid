@@ -1,0 +1,45 @@
+{
+ "digital, unseen layouts": {
+  "text heuristic": {
+   "bills": 60,
+   "line_precision": 0.854,
+   "line_recall": 0.8973,
+   "bills_perfect": 0.0
+  },
+  "layout model": {
+   "bills": 60,
+   "line_precision": 0.9746,
+   "line_recall": 0.974,
+   "bills_perfect": 0.583
+  }
+ },
+ "digital, familiar layouts": {
+  "text heuristic": {
+   "bills": 30,
+   "line_precision": 0.8307,
+   "line_recall": 0.8799,
+   "bills_perfect": 0.0
+  },
+  "layout model": {
+   "bills": 30,
+   "line_precision": 0.9929,
+   "line_recall": 0.9929,
+   "bills_perfect": 0.867
+  }
+ },
+ "scanned, unseen layouts": {
+  "layout model": {
+   "bills": 12,
+   "line_precision": 0.8664,
+   "line_recall": 0.8027,
+   "seconds_per_bill": 9.8
+  }
+ },
+ "arithmetic_check_on_damaged_amounts": {
+  "repaired": 30,
+  "left_flagged": 57,
+  "wrong_repair": 3,
+  "bills": 90,
+  "cause_suggested": 57
+ }
+}

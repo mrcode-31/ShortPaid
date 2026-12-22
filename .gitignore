@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+.venv/
+node_modules/
+.next/
+web/out/
+web/tsconfig.tsbuildinfo
+models/
+*.db

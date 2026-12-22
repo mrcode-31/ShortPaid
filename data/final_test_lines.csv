@@ -1,0 +1,152 @@
+text,category
+Rm chrg twin AC 5d,room
+Bed-Private-3rd floor,room
+Accomodation B class,room
+Pvt ward daily tariff,room
+Hosp bed chrg non a/c,room
+Suite - 2 nights,room
+Economy bed / day,room
+Bed Chrg - Gynae wing,room
+Resp ICU/day,icu
+Intensive care stay x4,icu
+Cardiac care unit bed,icu
+HDU bed - postop,icu
+PICU daily,icu
+ICU rm rent,icu
+Nurs. svc,nursing
+Staff nurse 24 hr,nursing
+Nurse visit chrg,nursing
+Bedside nurse care,nursing
+Nursing - specialised,nursing
+Dr A K Sharma (Cardio) visit,professional
+Surg fee - hernioplasty,professional
+Anesthetist,professional
+Consult - endocrinology,professional
+Nephro ref visit,professional
+Team fee CABG surgeons,professional
+Chest physio,professional
+Ward round consultant,professional
+Hand surgeon honorarium,professional
+Neonatologist standby,professional
+Duty medical officer,professional
+Radiologist opinion fee,professional
+Oncosurgeon prof. chg,professional
+Theater charges 2.5h,ot
+OT - emergency night slab,ot
+OR complex usage,ot
+Robot usage fee,ot
+Cath lab hire diag,ot
+Labor room use,ot
+Arthroscopic set rental (OT),ot
+Lithotripter machine use,ot
+Recovery bay post op,ot
+Crocin 650,pharmacy
+Inj Rocephin 1g IV,pharmacy
+Pan D cap,pharmacy
+Emset 8mg,pharmacy
+Montair LC,pharmacy
+Inj Tazact 4.5,pharmacy
+Foracort neb,pharmacy
+Nexpro 40 IV,pharmacy
+DNS 5% 500,pharmacy
+RL 500 ml bott,pharmacy
+Inj Fortwin,pharmacy
+Zerodol SP,pharmacy
+Inj Vit K,pharmacy
+Humalog,pharmacy
+Clexane 0.6,pharmacy
+Meftal spas,pharmacy
+Rantac 150,pharmacy
+Inj Adrenaline 1ml,pharmacy
+Cremaffin plus syrup,pharmacy
+Inj KCl,pharmacy
+Med - ward issue 14/3,pharmacy
+Platelet conc SDP,pharmacy
+Mannitol 20% 100,pharmacy
+Inj Avil,pharmacy
+Eldoper,pharmacy
+Sporlac sachet,pharmacy
+Propofol 20ml,pharmacy
+Omnipaque 350,pharmacy
+Neosporin powder,pharmacy
+Ventolin nebules,pharmacy
+2cc syr,consumable
+Jelco 22G,consumable
+Surg glove 6.5,consumable
+Primapore dressing,consumable
+Vac suction set,consumable
+PDS 2-0 suture,consumable
+Foley 14F 2way,consumable
+Ultrasonic shear disp probe,consumable
+ECG leads,consumable
+CVP line 7F,consumable
+Opsite,consumable
+Steri strip,consumable
+BT set,consumable
+ETT cuffed 7.5,consumable
+Face mask 3ply,consumable
+HIV/universal precaution kit,consumable
+Abd binder,consumable
+Endo GIA cartridge,consumable
+Micro drip set,consumable
+Suture removal kit,consumable
+Bandage 6in,consumable
+Spirometer incentive,consumable
+Urine bag,consumable
+Radial sheath 6F,consumable
+Bone wax,consumable
+Resolute Onyx 2.75x22,implant
+Knee prosthesis - cemented,implant
+Recon plate 8 hole,implant
+Cannulated screw 4mm,implant
+Tecnis IOL,implant
+Hernia mesh 3D,implant
+VVI pacemaker,implant
+Acetabular liner,implant
+Spine rod titanium,implant
+JJ stent 26cm,implant
+Ortho implant - ankle,implant
+Tissue valve 23mm,implant
+Hb%,diagnostic
+Platelets,diagnostic
+CT PNS,diagnostic
+X ray wrist AP/LAT,diagnostic
+RFT,diagnostic
+Urine R/M,diagnostic
+Sr creat,diagnostic
+USG obs,diagnostic
+MRI LS spine contrast,diagnostic
+Trop T,diagnostic
+APTT,diagnostic
+2DECHO,diagnostic
+HPE large specimen,diagnostic
+Blood C/S,diagnostic
+T3 T4 TSH,diagnostic
+HRCT thorax,diagnostic
+OGD scopy,diagnostic
+SGPT/SGOT,diagnostic
+Dengue IgM,diagnostic
+ABG x 3,diagnostic
+Vit D 25-OH,diagnostic
+Lab - biochem,diagnostic
+NCV upper limb,diagnostic
+RBS glucometer reading,diagnostic
+Path lab IP bill,diagnostic
+Attendant food 3 days,non_medical
+Hosp registration new,non_medical
+MRD xerox,non_medical
+Room TV,non_medical
+Bio-med waste handling,non_medical
+Diet consult + meals plan food,non_medical
+Toiletry pack,non_medical
+Medico legal docs,non_medical
+Laundry + linen,non_medical
+Cashless processing,non_medical
+Sanitary napkin,non_medical
+Bystander bed,non_medical
+Service tax,non_medical
+Admn chrgs one time,non_medical
+Snacks,non_medical
+Discharge file,non_medical
+Water & beverages,non_medical
+Hosp overheads,non_medical

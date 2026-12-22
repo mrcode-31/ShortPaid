@@ -1,0 +1,552 @@
+[
+ {
+  "id": "whole-bill",
+  "title": "Room cut applied to medicines",
+  "note": "A ₹8,000 room on a ₹5,000 limit",
+  "insurer": null,
+  "clauses": [
+   "Room rent up to 1% of the Sum Insured per day."
+  ],
+  "claim": {
+   "policy": {
+    "name": "Your policy",
+    "sum_insured": 500000.0,
+    "room_cap": null,
+    "room_cap_pct": 1.0,
+    "cap_includes_nursing": false,
+    "icu_cap": null,
+    "icu_cap_pct": null,
+    "copay_pct": 0.0,
+    "deductible": 0.0,
+    "sublimit": null,
+    "excludes_non_medical": true,
+    "excludes_consumables": false,
+    "room_scope": "associated",
+    "filed_on": null
+   },
+   "lines": [
+    {
+     "description": "PVT ROOM RENT",
+     "amount": 32000.0,
+     "qty": 4.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "NSG CHGS",
+     "amount": 6000.0,
+     "qty": 4.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "SURGEON FEE - LAP CHOLE",
+     "amount": 55000.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "ANAES FEE",
+     "amount": 14000.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "OT CHGS",
+     "amount": 18000.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "INJ PANTOP 40",
+     "amount": 1240.0,
+     "qty": 8.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "INJ MONOCEF 1GM",
+     "amount": 3360.0,
+     "qty": 8.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "PHARMACY IP BILL",
+     "amount": 14800.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "IV CANNULA 20G",
+     "amount": 720.0,
+     "qty": 3.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "TROCAR DISP 11MM",
+     "amount": 6900.0,
+     "qty": 2.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "USG ABDOMEN",
+     "amount": 1800.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "CBC",
+     "amount": 450.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "HISTOPATHOLOGY",
+     "amount": 2200.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "ADMISSION FEE",
+     "amount": 1000.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "MRD CHARGES",
+     "amount": 500.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    }
+   ],
+   "paid": 97794.0,
+   "policy_start": "2023-04-01",
+   "admitted_on": "2023-09-12",
+   "differential_billing": null
+  }
+ },
+ {
+  "id": "fair",
+  "title": "Insurer got it right",
+  "note": "Same stay, correct deduction",
+  "insurer": null,
+  "clauses": [
+   "Room rent up to 1% of the Sum Insured per day."
+  ],
+  "claim": {
+   "policy": {
+    "name": "Your policy",
+    "sum_insured": 500000.0,
+    "room_cap": null,
+    "room_cap_pct": 1.0,
+    "cap_includes_nursing": false,
+    "icu_cap": null,
+    "icu_cap_pct": null,
+    "copay_pct": 0.0,
+    "deductible": 0.0,
+    "sublimit": null,
+    "excludes_non_medical": true,
+    "excludes_consumables": false,
+    "room_scope": "associated",
+    "filed_on": null
+   },
+   "lines": [
+    {
+     "description": "PVT ROOM RENT",
+     "amount": 32000.0,
+     "qty": 4.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "NSG CHGS",
+     "amount": 6000.0,
+     "qty": 4.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "SURGEON FEE - LAP CHOLE",
+     "amount": 55000.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "ANAES FEE",
+     "amount": 14000.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "OT CHGS",
+     "amount": 18000.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "INJ PANTOP 40",
+     "amount": 1240.0,
+     "qty": 8.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "INJ MONOCEF 1GM",
+     "amount": 3360.0,
+     "qty": 8.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "PHARMACY IP BILL",
+     "amount": 14800.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "IV CANNULA 20G",
+     "amount": 720.0,
+     "qty": 3.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "TROCAR DISP 11MM",
+     "amount": 6900.0,
+     "qty": 2.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "USG ABDOMEN",
+     "amount": 1800.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "CBC",
+     "amount": 450.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "HISTOPATHOLOGY",
+     "amount": 2200.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "ADMISSION FEE",
+     "amount": 1000.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "MRD CHARGES",
+     "amount": 500.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    }
+   ],
+   "paid": 109595.0,
+   "policy_start": "2023-04-01",
+   "admitted_on": "2023-09-12",
+   "differential_billing": null
+  }
+ },
+ {
+  "id": "copay",
+  "title": "Co-pay nobody mentioned",
+  "note": "No room limit, but 10% is missing",
+  "insurer": null,
+  "clauses": [],
+  "claim": {
+   "policy": {
+    "name": "Your policy",
+    "sum_insured": 500000.0,
+    "room_cap": null,
+    "room_cap_pct": null,
+    "cap_includes_nursing": false,
+    "icu_cap": null,
+    "icu_cap_pct": null,
+    "copay_pct": 0.0,
+    "deductible": 0.0,
+    "sublimit": null,
+    "excludes_non_medical": true,
+    "excludes_consumables": false,
+    "room_scope": "associated",
+    "filed_on": null
+   },
+   "lines": [
+    {
+     "description": "PVT ROOM RENT",
+     "amount": 32000.0,
+     "qty": 4.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "NSG CHGS",
+     "amount": 6000.0,
+     "qty": 4.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "SURGEON FEE - LAP CHOLE",
+     "amount": 55000.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "ANAES FEE",
+     "amount": 14000.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "OT CHGS",
+     "amount": 18000.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "INJ PANTOP 40",
+     "amount": 1240.0,
+     "qty": 8.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "INJ MONOCEF 1GM",
+     "amount": 3360.0,
+     "qty": 8.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "PHARMACY IP BILL",
+     "amount": 14800.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "IV CANNULA 20G",
+     "amount": 720.0,
+     "qty": 3.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "TROCAR DISP 11MM",
+     "amount": 6900.0,
+     "qty": 2.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "USG ABDOMEN",
+     "amount": 1800.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "CBC",
+     "amount": 450.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "HISTOPATHOLOGY",
+     "amount": 2200.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "ADMISSION FEE",
+     "amount": 1000.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "MRD CHARGES",
+     "amount": 500.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    }
+   ],
+   "paid": 140823.0,
+   "policy_start": "2024-11-01",
+   "admitted_on": "2025-06-03",
+   "differential_billing": null
+  }
+ },
+ {
+  "id": "mystery",
+  "title": "A number no rule explains",
+  "note": "Settled “as per policy terms”",
+  "insurer": null,
+  "clauses": [
+   "Room rent up to 1% of the Sum Insured per day."
+  ],
+  "claim": {
+   "policy": {
+    "name": "Your policy",
+    "sum_insured": 500000.0,
+    "room_cap": null,
+    "room_cap_pct": 1.0,
+    "cap_includes_nursing": false,
+    "icu_cap": null,
+    "icu_cap_pct": null,
+    "copay_pct": 0.0,
+    "deductible": 0.0,
+    "sublimit": null,
+    "excludes_non_medical": true,
+    "excludes_consumables": false,
+    "room_scope": "associated",
+    "filed_on": null
+   },
+   "lines": [
+    {
+     "description": "PVT ROOM RENT",
+     "amount": 32000.0,
+     "qty": 4.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "NSG CHGS",
+     "amount": 6000.0,
+     "qty": 4.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "SURGEON FEE - LAP CHOLE",
+     "amount": 55000.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "ANAES FEE",
+     "amount": 14000.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "OT CHGS",
+     "amount": 18000.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "INJ PANTOP 40",
+     "amount": 1240.0,
+     "qty": 8.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "INJ MONOCEF 1GM",
+     "amount": 3360.0,
+     "qty": 8.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "PHARMACY IP BILL",
+     "amount": 14800.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "IV CANNULA 20G",
+     "amount": 720.0,
+     "qty": 3.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "TROCAR DISP 11MM",
+     "amount": 6900.0,
+     "qty": 2.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "USG ABDOMEN",
+     "amount": 1800.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "CBC",
+     "amount": 450.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "HISTOPATHOLOGY",
+     "amount": 2200.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "ADMISSION FEE",
+     "amount": 1000.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    },
+    {
+     "description": "MRD CHARGES",
+     "amount": 500.0,
+     "qty": 1.0,
+     "probs": null,
+     "confirmed": false
+    }
+   ],
+   "paid": 88350.0,
+   "policy_start": "2024-11-01",
+   "admitted_on": "2025-06-03",
+   "differential_billing": null
+  }
+ }
+]
