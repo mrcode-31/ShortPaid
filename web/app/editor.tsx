@@ -19,6 +19,7 @@ export default function Editor({ start, busy, serverError, onDone, lang }: { sta
   const [meta, setMeta] = useState({ paid: "", start: "", admitted: "", insurer: "" });
   const [quotes, setQuotes] = useState<string[]>([]);
   const [check, setCheck] = useState<BillCheck | null>(null);
+  const [days, setDays] = useState<number[]>([]);
   const [wording, setWording] = useState("");
   const [wait, setWait] = useState("");
   const [note, setNote] = useState("");
@@ -34,7 +35,8 @@ export default function Editor({ start, busy, serverError, onDone, lang }: { sta
   const readBill = (f?: File) => f && work("Reading the bill. A scan can take about 10 seconds a page.", async () => {
     const b = new FormData();
     b.append("file", f);
-    const r = await api<{ lines: Line[]; check: BillCheck }>("read-bill", b);
+    const r = await api<{ lines: Line[]; check: BillCheck; days_needed: number[] }>("read-bill", b);
+    setDays(r.days_needed);
     setLines(r.lines);
     setCheck(r.check);
   });
@@ -81,6 +83,7 @@ export default function Editor({ start, busy, serverError, onDone, lang }: { sta
           : check.matches ? <p className="note">The lines add up to the printed total of {rs(check.total)}.{check.fixes.map((f) => ` We corrected line ${f.row + 1} from ${rs(f.from)} to ${rs(f.to)}, because quantity × rate gives that amount.`)}</p>
             : <div className="note"><p>The lines add up to {rs(check.sum)}, but the bill says {rs(check.total)}. Check the amounts below.</p>
               {check.suggestions.map((s, i) => <p key={i}><button className="plain" onClick={() => { setLines(lines.map((l, k) => { const f = s.find((x) => x.row === k); return f ? { ...l, amount: f.to } : l; })); setCheck({ ...check, sum: check.total!, matches: true, suggestions: [], fixes: [] }); }}>Use {s.map((f) => `${rs(f.to)} for line ${f.row + 1}`).join(" and ")}</button> <span className="soft">({s.map((f) => f.why).join(", ")})</span></p>)}</div>)}
+        {days.length > 0 && <p className="note"><strong>Enter the number of days for {days.map((i) => lines[i]?.description).filter(Boolean).join(" and ")}.</strong> The bill doesn&apos;t show it, and the daily room limit depends on it.</p>}
         <div className="scroll"><table style={{ marginTop: 14, minWidth: 620 }}><thead><tr><th>Description</th><th style={{ width: 190 }}>Type</th><th style={{ width: 90 }}>Qty/days</th><th style={{ width: 130 }}>Amount (₹)</th><th style={{ width: 70 }} /></tr></thead>
           <tbody>{lines.map((l, i) => (
             <tr key={i}><td><input id={`d${i}`} aria-label={`Description, line ${i + 1}`} value={l.description} placeholder="Room rent" onChange={(e) => edit(i, l.confirmed ? { description: e.target.value } : { description: e.target.value, probs: null })} /></td>

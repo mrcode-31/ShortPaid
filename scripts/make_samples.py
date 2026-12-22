@@ -19,5 +19,5 @@ def one(id, title, note, pol, change, start="2023-04-01", admitted="2023-09-12",
 S = [one("whole-bill", "Room cut applied to medicines", "A ₹8,000 room on a ₹5,000 limit", P, dict(room="all")),
      one("fair", "Insurer got it right", "Same stay, correct deduction", P, {}),
      one("copay", "Co-pay nobody mentioned", "No room limit, but 10% is missing", dict(sum_insured=500000, excludes_non_medical=True, room_scope="associated"), dict(copay=10.0), "2024-11-01", "2025-06-03"),
-     one("mystery", "A number no rule explains", "Settled “as per policy terms”", P, {}, "2024-11-01", "2025-06-03", paid=88350)]
+     one("mystery", "A number no rule explains", "Settled “as per policy terms”", P, {}, "2024-11-01", "2025-06-03", paid=86200)]
 (ROOT / "data/samples.json").write_text(json.dumps(S, ensure_ascii=False, indent=1)); print([(s["id"], s["claim"]["paid"]) for s in S])

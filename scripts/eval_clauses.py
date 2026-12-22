@@ -1,6 +1,6 @@
 """Clause -> rule accuracy. A clause counts only when every field and value is right and nothing is added.
 usage: eval_clauses.py patterns|base|lora|local|claude [limit]"""
-import json, pathlib, re, sys, time
+import copy, json, pathlib, re, sys, time
 ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
 from shortpaid import clausegen as G, clauses as C  # noqa: E402
 which, limit = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 60
@@ -16,10 +16,17 @@ def small(lora):
         m = PeftModel.from_pretrained(m, ROOT / "models/clause_lora").merge_and_unload().to(torch.bfloat16)
     shots = "" if lora else "".join(f"Clause: {t}\nTerms: {json.dumps(d)}\n\n" for t, d in [G.one(G.TRAIN, f, __import__('random').Random(1)) for f in G.TRAIN if f])
 
+    # The examples are the same for every clause, so their attention cache is computed once and copied.
+    head = tok(shots, return_tensors="pt")["input_ids"] if shots else None
+    with torch.no_grad():
+        cache = m(head, use_cache=True).past_key_values if shots else None
+
     def f(t):
-        x = tok(f"{shots}Clause: {t}\nTerms:", return_tensors="pt")
+        ids = tok(f"Clause: {t}\nTerms:", return_tensors="pt")["input_ids"]
+        x = torch.cat([head, ids], 1) if shots else ids
         with torch.no_grad():
-            y = m.generate(**x, max_new_tokens=70, do_sample=False, pad_token_id=tok.eos_token_id)[0, x["input_ids"].shape[1]:]
+            y = m.generate(input_ids=x, attention_mask=torch.ones_like(x), past_key_values=copy.deepcopy(cache), max_new_tokens=70, do_sample=False,
+                           stop_strings=["}"], tokenizer=tok, pad_token_id=tok.eos_token_id)[0, x.shape[1]:]
         hit = re.search(r"\{[^{}]*\}", tok.decode(y, skip_special_tokens=True))
         try:
             return json.loads(hit.group(0)) if hit else None

@@ -1,0 +1,31 @@
+name: checks
+on: [push, pull_request]
+permissions: { contents: read }
+jobs:
+  engine-and-benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0
+      - run: pip install -r requirements.txt pytest hypothesis httpx
+      - run: pytest -q tests/test_core.py
+      - name: Rule-inference benchmark must not get worse
+        run: python scripts/check_regression.py
+      # The trained models are too large for git. Store them as a release asset, set MODELS_URL, and the full suite runs too.
+      - if: ${{ vars.MODELS_URL != '' }}
+        env: { MODELS_URL: "${{ vars.MODELS_URL }}" }
+        run: |
+          mkdir -p models && curl -fsSL "$MODELS_URL" | tar x -C models
+          python scripts/get_encoder.py
+          pytest -q
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+      - run: npx next build

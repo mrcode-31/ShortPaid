@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta
@@ -158,7 +159,14 @@ async def read_bill(file: UploadFile = File()):
         rows, info = layout.read_bill(data, tagger=tagger())
         lines = [BillLine(description=r["desc"][:200], amount=round(r["amount"], 2), qty=r["qty"]) for r in rows]
         classifier().label(lines)
-        return {"lines": [m.model_dump() for m in lines], "check": info}
+        need = []
+        for i, m in enumerate(lines):
+            if m.qty == 1 and max(m.probs, key=m.probs.get) in (Cat.ROOM, Cat.ICU):
+                days = re.search(r"(\d{1,2})\s*(?:days?|nights?|d\b)|\bx\s*(\d{1,2})\b", m.description, re.I)
+                m.qty = float((days.group(1) or days.group(2)) if days else 1) or 1.0
+                if m.qty == 1:
+                    need.append(i)
+        return {"lines": [m.model_dump() for m in lines], "check": info, "days_needed": need}
     try:
         out = await run_in_threadpool(work)
     except HTTPException:

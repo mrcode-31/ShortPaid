@@ -1,0 +1,12 @@
+-r requirements.txt
+torch
+transformers
+peft
+scikit-learn
+onnx
+safetensors
+llama-cpp-python
+pypdfium2
+pytest
+hypothesis
+httpx

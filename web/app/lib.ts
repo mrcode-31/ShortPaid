@@ -15,7 +15,7 @@ export type Doc = { id: string; title: string; text: string; quote: string | nul
 export type Question = { kind: "category" | "differential_billing"; line: number | null; text: string; amount: number | null; options: string[]; spread_before: number; spread_after: number };
 export type Result = {
   billed: number; paid: number; entitled: { likely: number; low: number; high: number }; disputable: { likely: number; low: number; high: number };
-  verdict: "underpaid" | "underpaid_unexplained" | "insurer_correct" | "overpaid" | "cannot_tell"; p_unexplained: number; p_underpaid: number;
+  verdict: "underpaid" | "underpaid_unexplained" | "insurer_correct" | "overpaid" | "cannot_tell"; warnings: string[]; p_unexplained: number; p_underpaid: number;
   explanations: { probability: number; text: string; text_hi: string; predicted_paid: number; same_result_as: string[] }[];
   questions: Question[]; fair_rule: string; basis: { scope: string; basis: string; note: string }; fair_calculation: Calc; insurer_calculation: Calc | null;
   headline: Record<Lang, string>; advice: Record<Lang, string>; documents: Doc[]; disputes: Doc[]; lines: Line[]; line_posteriors: Partial<Record<Cat, number>>[];
@@ -39,7 +39,7 @@ export async function api<T>(path: string, body?: unknown, signal?: AbortSignal)
 }
 
 export const rs = (v: number) => `${v < 0 ? "-" : ""}₹${Math.abs(Math.round(v)).toLocaleString("en-IN")}`;
-export const pct = (v: number) => `${Math.round(v * 100)}%`;
+export const pct = (v: number) => (v > 0.995 && v < 1 ? "99%+" : `${Math.round(v * 100)}%`);
 export const top = (p: Line["probs"]): Cat => (Object.entries(p ?? { pharmacy: 1 }) as [Cat, number][]).sort((a, b) => b[1] - a[1])[0][0];
 export const emptyPolicy: Policy = {
   name: "Your policy", sum_insured: 500000, room_cap: null, room_cap_pct: null, cap_includes_nursing: false, icu_cap: null, icu_cap_pct: null, copay_pct: 0, deductible: 0, sublimit: null,

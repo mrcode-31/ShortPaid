@@ -1,0 +1,16 @@
+fastapi
+uvicorn
+python-multipart
+pydantic>=2.13
+sqlalchemy>=2.0
+psycopg[binary]
+numpy
+onnxruntime
+tokenizers
+pdfplumber
+pillow
+rapidocr-onnxruntime
+reportlab
+weasyprint
+jinja2
+anthropic

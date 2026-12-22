@@ -75,6 +75,7 @@ function Report({ r, data, lang, onCat, onAnswer, onEdit }: { r: Result; data: C
         <div className="wrap">
           <h1>{r.headline[lang]}</h1>
           <p>{r.advice[lang]}</p>
+          {r.warnings.map((x) => <p key={x} role="alert"><strong>{lang === "hi" ? "दिनों की संख्या जाँचें।" : "Check the number of days."}</strong> {x}</p>)}
           <div className="flow">
             <div><span>{t("billed", lang)}<strong>{rs(r.billed)}</strong></span><i><b style={w(r.billed)} /></i></div>
             <div><span>{t("due", lang)}<strong>{rs(r.entitled.likely)}</strong></span><i><b style={w(r.entitled.likely)} /></i></div>
@@ -89,10 +90,10 @@ function Report({ r, data, lang, onCat, onAnswer, onEdit }: { r: Result; data: C
             <h2>{t("why", lang)}</h2>
             <ul className="why">
               {r.explanations.slice(0, 4).map((e) => (
-                <li key={e.text}><strong>{pct(e.probability)}</strong><div>{lang === "hi" ? e.text_hi : e.text}.<span className="meter"><i style={{ width: pct(e.probability) }} /></span>
+                <li key={e.text}><strong>{pct(e.probability)}</strong><div>{lang === "hi" ? e.text_hi : e.text}.<span className="meter"><i style={{ width: `${100 * e.probability}%` }} /></span>
                   {e.same_result_as.length > 0 && <details className="small soft"><summary>Other rules give the same amount on this bill</summary>{e.same_result_as.map((s) => <p key={s}>{s}.</p>)}</details>}</div></li>
               ))}
-              {r.p_unexplained > 0.02 && <li><strong>{pct(r.p_unexplained)}</strong><div>{t("none", lang)}.<span className="meter"><i style={{ width: pct(r.p_unexplained) }} /></span></div></li>}
+              {r.p_unexplained > 0.02 && <li><strong>{pct(r.p_unexplained)}</strong><div>{t("none", lang)}.<span className="meter"><i style={{ width: `${100 * r.p_unexplained}%` }} /></span></div></li>}
             </ul>
           </div>
           <div>

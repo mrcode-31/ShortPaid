@@ -28,7 +28,10 @@ COPAYS = (5, 10, 15, 20, 25, 30)
 @dataclass
 class Config:
     beam: int = 512
+    samples: int = 384             # random assignments standing in for everything the beam leaves out
+    guided: bool = True            # also try category changes that would explain the payment exactly
     min_prob: float = 0.004
+    guided_min: float = 0.04       # only for real alternatives; long shots can "explain" any number by chance
     p_unexplained: float = 0.10
     p_line_dropped: float = 0.12
     drop_beam: int = 24
@@ -43,21 +46,85 @@ def _density(err):
     return 0.93 * n(err, 1.5) + 0.07 * n(err, 15.0)
 
 
-def beam_assignments(claim: Claim, cfg: Config):
-    """The most probable joint category assignments. Returns (K, N) ints, probabilities, covered mass."""
+def _options(line, cfg):
+    if line.probs is None:
+        raise ValueError(f"line {line.description!r} has no category probabilities")
+    opts = [(IDX[c], p) for c, p in line.probs.items() if p >= cfg.min_prob]
+    opts = opts or [(IDX[max(line.probs, key=line.probs.get)], 1.0)]
+    z = sum(p for _, p in opts)
+    return np.array([c for c, _ in opts]), np.array([p / z for _, p in opts])
+
+
+def beam_assignments(options, beam):
+    """The most probable joint category assignments: (K, N) ints and their log probabilities."""
     seqs, logp = np.zeros((1, 0), int), np.zeros(1)
-    for line in claim.lines:
-        if line.probs is None:
-            raise ValueError(f"line {line.description!r} has no category probabilities")
-        opts = [(IDX[c], p) for c, p in line.probs.items() if p >= cfg.min_prob]
-        opts = opts or [(IDX[max(line.probs, key=line.probs.get)], 1.0)]
-        cats, lp = np.array([o[0] for o in opts]), np.log([o[1] for o in opts])
-        cand = (logp[:, None] + lp[None]).ravel()
-        keep = np.argsort(-cand, kind="stable")[: cfg.beam]
-        seqs = np.column_stack([seqs[keep // len(opts)], cats[keep % len(opts)]])
+    for cats, p in options:
+        cand = (logp[:, None] + np.log(p)[None]).ravel()
+        keep = np.argsort(-cand, kind="stable")[:beam]
+        seqs = np.column_stack([seqs[keep // len(cats)], cats[keep % len(cats)]])
         logp = cand[keep]
+    return seqs, logp
+
+
+def guided_assignments(claim, options, z0, rules, amounts, qtys, cfg, limit=400):
+    """Up to three category changes that close the gap between a rule's prediction and the payment.
+
+    The beam only holds likely readings of the bill. When many lines are uncertain the true reading may be too
+    unlikely to make the beam, even though it matches the payment to the rupee. Changes to room, ICU and nursing
+    lines are left to the beam because they also move the ratio.
+    """
+    fixed = {IDX[c] for c in ("room", "icu", "nursing")}
+    moves = [(n, c, np.log(p / q[cats == z0[n]][0])) for n, (cats, q) in enumerate(options) if z0[n] not in fixed
+             for c, p in zip(cats, q) if c != z0[n] and c not in fixed and p > cfg.guided_min]
+    if not moves:
+        return np.zeros((0, len(z0)), int)
+    moves = sorted(moves, key=lambda m: -m[2])[:80]
+    line, cat = np.array([m[0] for m in moves]), np.array([m[1] for m in moves])
+    lp = np.array([m[2] for m in moves])
+    sums, days = totals(amounts, qtys, z0[None])
+    ii, jj = np.triu_indices(len(moves), 1)
+    ok = line[ii] != line[jj]
+    ii, jj = ii[ok], jj[ok]
+    found = {}
+    for r in rules:
+        co = coefficients(r, sums, days)[0]
+        d = amounts[line] * (co[cat] - co[z0[line]]) * (1 - r.copay / 100)
+        need = claim.paid - float(payable(r, sums, days)[0])
+        hits = [((k,), lp[k]) for k in np.flatnonzero(abs(d - need) <= 2)]
+        pair = d[ii] + d[jj]
+        hits += [((ii[k], jj[k]), lp[ii[k]] + lp[jj[k]]) for k in np.flatnonzero(abs(pair - need) <= 2)]
+        for t in range(min(20, len(moves))):
+            for k in np.flatnonzero(abs(pair + d[t] - need) <= 2):
+                if ii[k] > t and line[t] not in (line[ii[k]], line[jj[k]]):
+                    hits.append(((t, ii[k], jj[k]), lp[t] + lp[ii[k]] + lp[jj[k]]))
+        for ks, score in sorted(hits, key=lambda h: -h[1])[:12]:
+            z = z0.copy()
+            for k in ks:
+                z[line[k]] = cat[k]
+            found[z.tobytes()] = (score, z)
+    best = sorted(found.values(), key=lambda f: -f[0])[:limit]
+    return np.array([z for _, z in best]) if best else np.zeros((0, len(z0)), int)
+
+
+def assignments(claim, cfg, rules, amounts, qtys):
+    """Weighted readings of the bill. Listed readings carry their exact probability; random ones share the remainder."""
+    options = [_options(x, cfg) for x in claim.lines]
+    Z, logp = beam_assignments(options, cfg.beam)
+    if cfg.guided and len(Z) >= cfg.beam:
+        extra = guided_assignments(claim, options, Z[0], rules, amounts, qtys, cfg)
+        seen = {z.tobytes() for z in Z}
+        extra = np.array([z for z in extra if z.tobytes() not in seen]).reshape(-1, Z.shape[1]).astype(int)
+        lp = [sum(np.log(q[cats == z[n]][0]) for n, (cats, q) in enumerate(options)) for z in extra]
+        Z, logp = np.vstack([Z, extra]), np.concatenate([logp, lp])
     p = np.exp(logp)
-    return seqs, p / p.sum(), float(min(1.0, p.sum()))
+    covered = float(min(1.0, p.sum()))
+    if covered < .995 and cfg.samples:
+        rng, seen = np.random.default_rng(0), {z.tobytes() for z in Z}
+        S = np.column_stack([rng.choice(cats, cfg.samples, p=q) for cats, q in options])
+        S = np.array([z for z in S if z.tobytes() not in seen]).reshape(-1, Z.shape[1]).astype(int)
+        if len(S):
+            Z, p = np.vstack([Z, S]), np.concatenate([p, np.full(len(S), (1 - covered) / len(S))])
+    return Z, p / p.sum(), covered
 
 
 def hypotheses(policy: Policy):
@@ -152,12 +219,13 @@ def infer(claim: Claim, cfg: Config | None = None, today_scope: str | None = Non
     scope = today_scope or basis.scope
     amounts = np.array([x.amount for x in claim.lines], float)
     qtys = np.array([x.qty for x in claim.lines], float)
-    Z, pz, covered = beam_assignments(claim, cfg)
+    hyps = hypotheses(pol)
+    rules, prior = [h[0] for h in hyps], np.array([h[1] for h in hyps])
+    likely = [rules[i] for i in np.argsort(-prior)[:60]]
+    Z, pz, covered = assignments(claim, cfg, likely, amounts, qtys)
     sums, days = totals(amounts, qtys, Z)
     K, N = Z.shape
 
-    hyps = hypotheses(pol)
-    rules, prior = [h[0] for h in hyps], np.array([h[1] for h in hyps])
     pred = np.stack([payable(r, sums, days) for r in rules])          # H, K
     reps, pr, members = _merge(rules, prior, pred)
     pred = pred[reps]
@@ -223,6 +291,11 @@ def infer(claim: Claim, cfg: Config | None = None, today_scope: str | None = Non
                      if len(members[g]) > 1 and line is None else []})
 
     expl = _pool(expl)
+    warnings = []
+    for x, k in zip(claim.lines, Z[kbest]):
+        cap = {IDX["room"]: pol.room_cap_rupees, IDX["icu"]: pol.icu_cap_rupees}.get(int(k))
+        if cap and x.qty == 1 and x.amount > 2 * cap:
+            warnings.append(f"“{x.description}” is counted as 1 day at ₹{x.amount:,.0f}. If it covers a longer stay, enter the number of days, because the daily limit depends on it.")
     verdict = _verdict(p_under, p_ok, p_unexpl, expl)
     diff_known = pd in (0.0, 1.0)
     fair_used = fair if pd >= .5 else nodiff
@@ -246,7 +319,7 @@ def infer(claim: Claim, cfg: Config | None = None, today_scope: str | None = Non
                        "high": round(max(_quantile(gap, w, .9), 0), 2),
                        "likely": round(max(fair_calc["payable"] - claim.paid, 0), 2)},
         "gap_mean": round(mean, 2), "p_underpaid": round(p_under, 4), "p_correct": round(p_ok, 4),
-        "p_unexplained": round(p_unexpl, 4), "verdict": verdict, "explanations": expl,
+        "p_unexplained": round(p_unexpl, 4), "verdict": verdict, "warnings": warnings, "explanations": expl,
         "questions": questions(claim, Z, pk, ent_diff, ent_same, pd, diff_known, cfg),
         "fair_rule": describe(fair_used, pol), "basis": basis.__dict__,
         "fair_calculation": fair_calc, "insurer_calculation": ins,
@@ -336,5 +409,5 @@ def questions(claim, Z, pk, ent_diff, ent_same, pd, diff_known, cfg, limit=3):
                     "text": "Does this hospital charge more for doctors and surgery in costlier rooms?",
                     "amount": None, "options": ["yes", "no"],
                     "spread_before": round(base ** .5), "spread_after": round(max(left, 0) ** .5)})
-    out = [q for q in out if q["spread_before"] - q["spread_after"] >= 10]
+    out = [q for q in out if q["spread_before"] - q["spread_after"] >= max(10, .05 * q["spread_before"])]
     return sorted(out, key=lambda q: q["spread_after"])[:limit]

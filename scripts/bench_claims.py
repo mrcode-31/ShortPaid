@@ -1,5 +1,5 @@
 """End-to-end benchmark and ablations on synthetic claims with known errors. Hospitals and claims are held out from training."""
-import argparse, json, pathlib, sys, time
+import argparse, csv, json, pathlib, sys, time
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
@@ -8,7 +8,18 @@ from shortpaid.classify import LineClassifier, keyword_probs  # noqa: E402
 from shortpaid.domain import CATS, BillLine  # noqa: E402
 from shortpaid.engine import calculate, rule_for  # noqa: E402
 from shortpaid.infer import Config, infer  # noqa: E402
-NAMES = ["full system", "true categories given", "without calibration", "hard labels (no uncertainty)", "keyword categories", "without 'unexplained' option", "always assume cut-everything"]
+HARD = {}
+for r in csv.DictReader(open(ROOT / "data/final_test_lines.csv")):
+    HARD.setdefault(r["category"], []).append(r["text"])
+NAMES = ["full system", "full system, unfamiliar item names", "without guided search", "without guided search, unfamiliar item names", "true categories given", "without calibration", "hard labels (no uncertainty)", "keyword categories", "without 'unexplained' option", "always assume cut-everything"]
+
+
+def mean(x, nd=None):
+    return round(float(np.mean(x)), nd) if nd else round(float(np.mean(x)))
+
+
+def median(x):
+    return round(float(np.median(x)))
 
 
 def lines_with(claim, probs):
@@ -22,13 +33,18 @@ def run(args):
         if name == "true categories given":
             pass
         elif name == "without calibration":
-            z = clf.logits(t); p = np.exp((z - z.max(1, keepdims=True)) / .4); c = lines_with(c, p / p.sum(1, keepdims=True))
+            c = lines_with(c, clf.probs(t, calibrated=False))
+        elif name.endswith("unfamiliar item names"):   # wording from the hand-written final test, which the classifier gets 85% right
+            g = np.random.default_rng(s); t = [str(g.choice(HARD[k])) for k in d["cats"]]
+            c = c.model_copy(update={"lines": [x.model_copy(update={"description": w}) for x, w in zip(c.lines, t)]}); c = lines_with(c, clf.probs(t))
         elif name == "hard labels (no uncertainty)":
             c = lines_with(c, np.eye(len(CATS))[clf.probs(t).argmax(1)])
         elif name == "keyword categories":
             c = lines_with(c, keyword_probs(t))
         else:
             c = lines_with(c, clf.probs(t))
+        if name.startswith("without guided search"):
+            cfg = Config(guided=False, samples=0)
         if name == "without 'unexplained' option":
             cfg = Config(p_unexplained=1e-12)
         if name == "always assume cut-everything":
@@ -56,17 +72,17 @@ def run(args):
 
 
 if __name__ == "__main__":
-    a = argparse.ArgumentParser(); a.add_argument("-n", type=int, default=240); a.add_argument("--workers", type=int, default=4); a.add_argument("--only"); a = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument("-n", type=int, default=240); a.add_argument("--workers", type=int, default=4); a.add_argument("--only"); a.add_argument("--seed", type=int, default=50000); a = a.parse_args()
     res = {"claims": a.n, "versions": {}}
     with ProcessPoolExecutor(a.workers) as ex:
         for name in [a.only] if a.only else NAMES:
-            t0 = time.time(); seeds = np.array_split(np.arange(50000, 50000 + a.n), a.workers * 2)
+            t0 = time.time(); seeds = np.array_split(np.arange(a.seed, a.seed + a.n), a.workers * 2)
             o = [x for p in ex.map(run, [(list(map(int, s)), name) for s in seeds]) for x in p]
             bad, ok = [x for x in o if x["error"]], [x for x in o if not x["error"]]
-            r = {"mean_rupee_error": round(np.mean([x["abs"] for x in o])), "median_rupee_error": round(np.median([x["abs"] for x in o])), "wrong_cuts_caught": round(np.mean([x["flag"] for x in bad]), 3), "false_flags": round(np.mean([x["flag"] for x in ok]), 3),
-                 "says_cannot_tell": round(np.mean([x["unsure"] for x in o]), 3), "range_contains_truth": round(np.mean([x["in"] for x in o]), 3), "right_reason": round(np.mean([x["named"] for x in bad]), 3)}
+            r = {"mean_rupee_error": mean([x["abs"] for x in o]), "median_rupee_error": median([x["abs"] for x in o]), "wrong_cuts_caught": mean([x["flag"] for x in bad], 3), "false_flags": mean([x["flag"] for x in ok], 3),
+                 "says_cannot_tell": mean([x["unsure"] for x in o], 3), "range_contains_truth": mean([x["in"] for x in o], 3), "right_reason": mean([x["named"] for x in bad], 3)}
             if name == "full system":
-                r["right_reason_by_error"] = {e: [round(np.mean([x["named"] for x in bad if x["error"] == e]), 2), sum(x["error"] == e for x in bad)] for e in synth.ERRORS}
+                r["right_reason_by_error"] = {e: [mean([x["named"] for x in bad if x["error"] == e], 2), sum(x["error"] == e for x in bad)] for e in synth.ERRORS}
             res["versions"][name] = r; print(name, r, f"{time.time() - t0:.0f}s", flush=True)
     if not a.only:
         res["wrong_cuts"], res["correct_claims"] = len(bad), len(ok)
