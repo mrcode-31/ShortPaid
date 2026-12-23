@@ -222,3 +222,12 @@ def test_days_under_the_name_and_the_next_heading():
           + put(165, "Ward care", "DESC") + put(165, "3,000.00", "AMOUNT", 850) + put(177, "with night cover", "DESC") + put(220, "Theatre", "DESC") + put(220, "8,000.00", "AMOUNT", 850))
     rows, *_ = layout.rows_from_tags([w for w, _ in ws], np.eye(len(layout.TAGS))[[layout.TAGS.index(t) for _, t in ws]])
     assert [(r["desc"], r["qty"]) for r in rows] == [("Private cabin", 5), ("Ward care with night cover", None), ("Theatre", None)]
+
+
+@pytest.mark.parametrize("below", [True, False])
+def test_a_total_for_every_group_however_many(below):
+    groups = [[float(100 * g + k) for k in range(1 + g % 3)] for g in range(1, 13)]      # single-item groups repeat the same amount
+    rows = [_row(f"{name}{g}", a) for g, items in enumerate(groups)
+            for name, a in ([("item", a) for a in items] + [("Sum", sum(items))] if below else [("Sum", sum(items))] + [("item", a) for a in items])]
+    kept, repeats, _ = layout.fold_totals(rows, [sum(map(sum, groups))])
+    assert {r["desc"][:4] for r in kept} == {"item"} and len(repeats) == 12

@@ -54,6 +54,19 @@ Names, phone numbers, emails and ID numbers are masked before text goes to a mod
 
 ## Results
 
+**Whole claims, from upload to answer.** Two sets of 24 invented claims with invented policies and hand-written bills in 12 designs, some scanned or photographed. None of the item names are in the training lists.
+A claim is right when the verdict is right and any amount is within 2% or ₹100. "Upload only" accepts whatever the app read, without the check it asks for.
+
+| Set | Upload only | Bill lines and policy rules corrected | Line types corrected too | Bills read perfectly |
+|---|---|---|---|---|
+| First set, before the fixes | 14 of 24 | 19 of 24 | 24 of 24 | 14 of 24 |
+| First set, after the fixes | 16 of 24 | 19 of 24 | 24 of 24 | 23 of 24 |
+| Second set, before the fixes | 7 of 24 | 19 of 24 | 24 of 24 | 17 of 24 |
+| Second set, first run after the fixes (the fair score) | 8 of 24 | 19 of 24 | 24 of 24 | 21 of 24 |
+| Second set, after one more fix it led to | 9 of 24 | 19 of 24 | 24 of 24 | 22 of 24 |
+
+The calculation and the rule search are right once the inputs are right. Misread policy wording and wrongly sorted bill lines cause the rest, so check both before relying on a result.
+
 **Finding wrong deductions.** 200 generated claims, 111 with a planted error and 89 settled correctly.
 "Unfamiliar item names" uses wording the classifier never saw, and is the better guide to real use.
 
@@ -99,19 +112,19 @@ A frontier model would probably do much better and has not been tested.
 | digital, unseen layouts | layout model | 98.9% | 98.9% |
 | digital, unseen layouts | LayoutLMv3 (comparison) | 100.0% | 100.0% |
 | digital, familiar layouts | text heuristic | 88.4% | 84.2% |
-| digital, familiar layouts | layout model | 99.6% | 99.7% |
+| digital, familiar layouts | layout model | 99.9% | 100.0% |
 | digital, familiar layouts | LayoutLMv3 (comparison) | 100.0% | 100.0% |
 | digital, category totals, unseen layouts | text heuristic | 90.3% | 59.5% |
-| digital, category totals, unseen layouts | layout model | 98.9% | 99.0% |
+| digital, category totals, unseen layouts | layout model | 99.1% | 99.2% |
 | scanned, unseen layouts | layout model | 79.0% | 79.0% |
 | scanned, unseen layouts | LayoutLMv3 (comparison) | 80.2% | 80.2% |
-| scanned, category totals, unseen layouts | layout model | 86.6% | 86.6% |
+| scanned, category totals, unseen layouts | layout model | 88.7% | 88.7% |
 
 LayoutLMv3 is 125 million parameters against 24 million here, and trained for the same 25 minutes. It is better on clean PDFs.
 It was not run on the bills with category totals.
 The app keeps the small model because LayoutLMv3's licence does not allow commercial use and it needs PyTorch to run. On scans both are held back by the text recognition step.
 
-Bills with category totals print a group's total above its own items, then payments, notes and page numbers. These tests were added after a real bill of that shape was misread. The earlier version got none of the 60 right to the last line, and this one gets 51. Retraining the model on 600 such bills gave no gain, so the fix is in the steps after it.
+Bills with category totals print a group's total above its own items, then payments, notes and page numbers. These tests were added after a real bill of that shape was misread. The earlier version got none of the 60 right to the last line, and this one gets 52. Retraining the model on 600 such bills gave no gain, so the fix is in the steps after it.
 The model reads the rows, then arithmetic decides which rows repeat others: a row is dropped only if it equals the items beside it, and either the bill then adds up to its printed total or the items are visibly indented under it.
 
 **Policy clauses.** Share of clauses where every field was exactly right.
@@ -176,7 +189,7 @@ These sets are small, so one question moves a fresh score by 8 points.
 | `shortpaid/rag.py`, `llm.py` | Search with citations, model adapters |
 | `shortpaid/api.py`, `web/` | FastAPI service and Next.js app |
 | `scripts/` | Data generation, training and every benchmark above |
-| `tests/` | 50 tests, including property tests on the calculator |
+| `tests/` | 56 tests, including property tests on the calculator |
 
 `.github/workflows/ci.yml` runs the tests, the web build and a rule-inference benchmark that fails if accuracy drops.
 

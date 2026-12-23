@@ -19,7 +19,14 @@ clauses = {"tests": tests, "models": {label(p): p["row"] for p in parts}}
 c, f, g = load("claims.json"), load("classifier.json"), load("rag.json")
 lm, us = load("parts/llm_baseline.json"), load("parts/llm_baseline_ours.json")
 w = load("policies.json")
-md = f"""**Finding wrong deductions.** {c['claims']} generated claims, {c['wrong_cuts']} with a planted error and {c['correct_claims']} settled correctly.
+md = f"""**Whole claims, from upload to answer.** Two sets of 24 invented claims with invented policies and hand-written bills in 12 designs, some scanned or photographed. None of the item names are in the training lists.
+A claim is right when the verdict is right and any amount is within 2% or ₹100. "Upload only" accepts whatever the app read, without the check it asks for.
+
+{table(["Set", "Upload only", "Bill lines and policy rules corrected", "Line types corrected too", "Bills read perfectly"], [[k, *(f"{v[x]} of {v['claims']}" for x in ("upload_only", "lines_and_rules_corrected", "types_corrected_too", "bills_read_perfectly"))] for k, v in load("unseen.json").items()])}
+
+The calculation and the rule search are right once the inputs are right. Misread policy wording and wrongly sorted bill lines cause the rest, so check both before relying on a result.
+
+**Finding wrong deductions.** {c['claims']} generated claims, {c['wrong_cuts']} with a planted error and {c['correct_claims']} settled correctly.
 "Unfamiliar item names" uses wording the classifier never saw, and is the better guide to real use.
 
 {table(["Version", "Average rupee error", "Wrong cuts caught", "False flags", "Right reason", "Range holds the truth"],
@@ -45,7 +52,7 @@ LayoutLMv3 is 125 million parameters against 24 million here, and trained for th
 It was not run on the bills with category totals.
 The app keeps the small model because LayoutLMv3's licence does not allow commercial use and it needs PyTorch to run. On scans both are held back by the text recognition step.
 
-Bills with category totals print a group's total above its own items, then payments, notes and page numbers. These tests were added after a real bill of that shape was misread. The earlier version got none of the 60 right to the last line, and this one gets 51. Retraining the model on 600 such bills gave no gain, so the fix is in the steps after it.
+Bills with category totals print a group's total above its own items, then payments, notes and page numbers. These tests were added after a real bill of that shape was misread. The earlier version got none of the 60 right to the last line, and this one gets {round(60 * load('reading.json')['digital, category totals, unseen layouts']['layout model']['bills_perfect'])}. Retraining the model on 600 such bills gave no gain, so the fix is in the steps after it.
 The model reads the rows, then arithmetic decides which rows repeat others: a row is dropped only if it equals the items beside it, and either the bill then adds up to its printed total or the items are visibly indented under it.
 
 **Policy clauses.** Share of clauses where every field was exactly right.

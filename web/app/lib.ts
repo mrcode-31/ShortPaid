@@ -57,7 +57,8 @@ const words = {
   why: ["How the insurer probably got its number", "बीमा कंपनी ने यह रकम कैसे निकाली होगी"], none: ["None of the usual rules explains it", "कोई सामान्य नियम कारण नहीं बताता"],
   questions: ["Answer this to narrow the result", "नतीजा पक्का करने के लिए जवाब दें"], lines: ["Every line of the bill", "बिल की हर मद"], item: ["Bill line", "मद"], type: ["Type", "प्रकार"],
   insurer: ["Insurer allowed", "कंपनी ने माना"], rules: ["Rules that apply", "लागू नियम"], disputes: ["Similar disputes, won and lost", "मिलते-जुलते विवाद, जीते और हारे"], pack: ["Download evidence pack", "सबूत का PDF लें"],
-  own: ["Check your own claim", "अपना दावा जाँचें"], whatif: ["What if the room had cost less?", "अगर कमरा सस्ता होता तो?"], samples: ["Sample claims", "नमूना दावे"], yes: ["Yes", "हाँ"], no: ["No", "नहीं"],
+  own: ["Check your own claim", "अपना दावा जाँचें"], whatif: ["What if the room had cost less?", "अगर कमरा सस्ता होता तो?"], samples: ["Or see an example:", "या उदाहरण देखें:"], mine: ["Your claim", "आपका दावा"], another: ["Check another claim", "दूसरा दावा जाँचें"],
+  example: ["Example", "उदाहरण"], notyours: ["Made-up figures, not your files.", "ये काल्पनिक आँकड़े हैं, आपकी फ़ाइलें नहीं।"], back: ["Back to your claim", "अपने दावे पर लौटें"], yes: ["Yes", "हाँ"], no: ["No", "नहीं"],
   diff: ["Does this hospital charge more for doctors and surgery in costlier rooms?", "क्या इस अस्पताल में महँगे कमरे पर डॉक्टर और सर्जरी का शुल्क भी बढ़ता है?"], what: ["What is this charge?", "यह किस चीज़ का शुल्क है?"],
 } as const;
 export const t = (k: keyof typeof words, l: Lang) => words[k][l === "hi" ? 1 : 0];

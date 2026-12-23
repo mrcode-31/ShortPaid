@@ -217,6 +217,16 @@ def rows_from_tags(words, probs):
     return out, paid, [(v, y) for _, v, y in sorted(tot, key=lambda t: -t[0])]
 
 
+def _runs(amt, backwards=False):
+    """Rows that equal everything since the last such row: a bill with a total after (or before) every group."""
+    out, start = [], 0
+    for i, a in enumerate(amt):
+        if i > start and abs(sum(amt[start:i]) - a) <= .5:
+            out.append(i)
+            start = i + 1
+    return tuple(len(amt) - 1 - i for i in out) if backwards else tuple(out)
+
+
 def fold_totals(rows, totals):
     """Find rows that repeat others: a category total printed above its breakdown, or a subtotal below it.
     Returns (rows without them, the repeats, the printed total they agree with)."""
@@ -244,7 +254,7 @@ def fold_totals(rows, totals):
         if abs(whole - t) <= 1:
             return rows, [], t
         sets = (itertools.islice(itertools.combinations(order, n), 4000) for n in range(1, min(len(order), 8) + 1))
-        for c in itertools.chain([tuple(sure), tuple(order)], *sets):
+        for c in itertools.chain([tuple(sure), _runs(amt), _runs(amt[::-1], True), tuple(order)], *sets):
             if abs(whole - sum(amt[i] for i in c) - t) <= 1:
                 return without(c, t)
     return without(sure, totals[0] if totals else None)

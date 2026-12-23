@@ -12,7 +12,14 @@
    "line_precision": 0.9887,
    "line_recall": 0.9887,
    "bills_perfect": 0.817,
-   "seconds_per_bill": 0.296
+   "seconds_per_bill": 0.397
+  },
+  "LayoutLMv3 (comparison)": {
+   "bills": 60,
+   "line_precision": 1.0,
+   "line_recall": 1.0,
+   "bills_perfect": 1.0,
+   "seconds_per_bill": 0.564
   }
  },
  "digital, familiar layouts": {
@@ -28,7 +35,14 @@
    "line_precision": 1.0,
    "line_recall": 0.9986,
    "bills_perfect": 0.967,
-   "seconds_per_bill": 0.271
+   "seconds_per_bill": 0.358
+  },
+  "LayoutLMv3 (comparison)": {
+   "bills": 30,
+   "line_precision": 1.0,
+   "line_recall": 1.0,
+   "bills_perfect": 1.0,
+   "seconds_per_bill": 0.325
   }
  },
  "digital, category totals, unseen layouts": {
@@ -37,14 +51,14 @@
    "line_precision": 0.5951,
    "line_recall": 0.9028,
    "bills_perfect": 0.0,
-   "seconds_per_bill": 0.0
+   "seconds_per_bill": 0.001
   },
   "layout model": {
    "bills": 60,
    "line_precision": 0.9917,
    "line_recall": 0.9907,
    "bills_perfect": 0.867,
-   "seconds_per_bill": 0.08
+   "seconds_per_bill": 0.211
   }
  },
  "scanned, unseen layouts": {
@@ -52,7 +66,13 @@
    "bills": 12,
    "line_precision": 0.7904,
    "line_recall": 0.7904,
-   "seconds_per_bill": 4.3
+   "seconds_per_bill": 9.9
+  },
+  "LayoutLMv3 (comparison)": {
+   "bills": 12,
+   "line_precision": 0.8015,
+   "line_recall": 0.8015,
+   "seconds_per_bill": 2.9
   }
  },
  "scanned, category totals, unseen layouts": {
@@ -60,7 +80,7 @@
    "bills": 12,
    "line_precision": 0.8866,
    "line_recall": 0.8866,
-   "seconds_per_bill": 2.3
+   "seconds_per_bill": 1.9
   }
  },
  "arithmetic_check_on_damaged_amounts": {

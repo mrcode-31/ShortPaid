@@ -1,0 +1,87 @@
+{
+ "First set, before the fixes": {
+  "claims": 24,
+  "upload_only": 14,
+  "lines_and_rules_corrected": 19,
+  "types_corrected_too": 24,
+  "bills_read_perfectly": 14,
+  "correct_claims": 8,
+  "wrongly_flagged": 2,
+  "line_types_right": [
+   307,
+   353
+  ],
+  "policy_rules_right": [
+   71,
+   72
+  ]
+ },
+ "First set, after the fixes": {
+  "claims": 24,
+  "upload_only": 16,
+  "lines_and_rules_corrected": 19,
+  "types_corrected_too": 24,
+  "bills_read_perfectly": 23,
+  "correct_claims": 8,
+  "wrongly_flagged": 1,
+  "line_types_right": [
+   307,
+   353
+  ],
+  "policy_rules_right": [
+   71,
+   72
+  ]
+ },
+ "Second set, before the fixes": {
+  "claims": 24,
+  "upload_only": 7,
+  "lines_and_rules_corrected": 19,
+  "types_corrected_too": 24,
+  "bills_read_perfectly": 17,
+  "correct_claims": 8,
+  "wrongly_flagged": 4,
+  "line_types_right": [
+   296,
+   355
+  ],
+  "policy_rules_right": [
+   67,
+   72
+  ]
+ },
+ "Second set, first run after the fixes (the fair score)": {
+  "claims": 24,
+  "upload_only": 8,
+  "lines_and_rules_corrected": 19,
+  "types_corrected_too": 24,
+  "bills_read_perfectly": 21,
+  "correct_claims": 8,
+  "wrongly_flagged": 4,
+  "line_types_right": [
+   296,
+   355
+  ],
+  "policy_rules_right": [
+   67,
+   72
+  ]
+ },
+ "Second set, after one more fix it led to": {
+  "claims": 24,
+  "upload_only": 9,
+  "lines_and_rules_corrected": 19,
+  "types_corrected_too": 24,
+  "bills_read_perfectly": 22,
+  "correct_claims": 8,
+  "wrongly_flagged": 3,
+  "line_types_right": [
+   296,
+   355
+  ],
+  "policy_rules_right": [
+   67,
+   72
+  ]
+ }
+}
