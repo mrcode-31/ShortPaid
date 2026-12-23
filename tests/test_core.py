@@ -186,3 +186,39 @@ def test_procedures_are_not_tests():
     from shortpaid.classify import LABELS, LineClassifier
     p = LineClassifier().probs(["Coronary angioplasty (PTCA)", "Coronary angiography", "Implant charge 1"])
     assert [LABELS[i] for i in p.argmax(1)] == ["ot", "diagnostic", "implant"]
+
+
+def _row(desc, amount, line=None):
+    return {"desc": desc, "amount": float(amount), "line": line or desc, "x": 0, "y": 0}
+
+
+def test_total_under_an_unfamiliar_name_is_not_a_charge():
+    rows = [_row("Room", 9000), _row("Surgeon", 20000), _row("Medicines", 1500), _row("Balance carried", 30500), _row("Footnote", 12)]
+    kept, total, below = layout.unlabelled_total(rows)
+    assert [r["desc"] for r in kept] == ["Room", "Surgeon", "Medicines"] and total == 30500 and len(below) == 1
+    assert layout.unlabelled_total(rows[:3]) is None and layout.unlabelled_total(rows[:2] + [_row("Implant", 29000)]) is None
+
+
+def test_the_detailed_list_wins_over_the_summary():
+    summary, detail = [_row("Stay", 9000), _row("Doctors", 5000)], [_row("Room", 9000), _row("Surgeon", 3000), _row("Visits", 2000)]
+    for rows, marks in ((summary + detail, [(14000.0, 2), (14000.0, 5)]), (detail + summary, [(14000.0, 5)]), (summary + detail, [])):
+        kept, rest = layout.most_detailed(rows, 14000.0, marks)
+        assert kept == detail and rest == summary
+    assert layout.most_detailed(detail, 14000.0, [(14000.0, 3)]) is None
+
+
+def test_quantity_written_in_words():
+    assert layout._multiple("5 days at ₹4,400", 22000) == (5, 4400) and layout._multiple("₹4,400 per day for 5 days", 22000) == (5, 4400)
+    assert layout._multiple("5 days at ₹4,400", 23000) is None and layout._multiple("Mesh 14 x 9", 21500) is None
+
+
+def test_days_under_the_name_and_the_next_heading():
+    def put(y, text, tag, x=50):
+        out = []
+        for w in text.split():
+            out.append(((w, (x, y, x + 7 * len(w), y + 10)), tag)); x += 7 * len(w) + 4
+        return out
+    ws = (put(100, "Private cabin", "DESC") + put(100, "22,000.00", "AMOUNT", 850) + put(113, "5 days at 4,400", "DESC") + put(145, "Nursing section", "DESC")
+          + put(165, "Ward care", "DESC") + put(165, "3,000.00", "AMOUNT", 850) + put(177, "with night cover", "DESC") + put(220, "Theatre", "DESC") + put(220, "8,000.00", "AMOUNT", 850))
+    rows, *_ = layout.rows_from_tags([w for w, _ in ws], np.eye(len(layout.TAGS))[[layout.TAGS.index(t) for _, t in ws]])
+    assert [(r["desc"], r["qty"]) for r in rows] == [("Private cabin", 5), ("Ward care with night cover", None), ("Theatre", None)]

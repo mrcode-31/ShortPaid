@@ -18,8 +18,14 @@ from .minilm import MODELS, tokenizer
 MAXLEN = 400
 NUM = re.compile(r"^(?:rs\.?|₹|inr)?\s*-?\d[\d,]*(?:\.\d+)?/?-?$", re.I)
 DATE = re.compile(r"^\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}$")
-PAYMENT = re.compile(r"received|\b(receipt|advance|deposit|paid|refund\w*|balance|due|net (?:provisional|payable|amount)|amount in words|rupees only)\b", re.I)
+PAYMENT = re.compile(r"received|less ?adv|\badv\b|\b(receipt|advance|deposit|paid|refund\w*|balance|due|net (?:provisional|payable|amount)|amount in words|rupees only)\b", re.I)
 TOTAL_LINE = re.compile(r"\b(total|gross|net|payable|bill amount|bill value)", re.I)
+TOTAL_NAME = re.compile(r"\b(?:grand|bill|invoice|gross|net|final|claim|hospital)\s*(?:total|value|amount|charges?)\b|\btotal\b|\bamount (?:payable|chargeable|claimed)\b", re.I)
+RATE = r"(?:rs\.?|inr|₹)?\s*(\d[\d,]*(?:\.\d+)?)"
+UNITS = r"(?:days?|nights?|units?|nos?\.?|hours?|hrs?|visits?|sessions?|shifts?|times?|pcs|qty)"
+TIMES = re.compile(rf"\b(\d{{1,4}}(?:\.\d+)?)\s*(?:{UNITS}\s*(?:x|×|@|at|of|\*)|x|×|@|\*)\s*{RATE}", re.I)          # "5 days at ₹4,400", "5 x 4400"
+EACH = re.compile(rf"{RATE}\s*(?:/-)?\s*(?:x|×|\*|per \w+(?:,| for| x)?|/ ?\w+ (?:x|×|for))\s*(\d{{1,4}}(?:\.\d+)?)\b", re.I)      # "₹4,400 x 5 days", "₹4,400 per day for 5 days"
+STAY = re.compile(r"(?:^|[(,;:|·]\s*|\bto\b.*\s)(\d{1,2})\s*(?:days?|nights?)\b\)?\.?$", re.I)                 # "12 Mar to 16 Mar, 4 days"
 SKIP = re.compile(r"\b(sub ?-?total|total|grand|net payable|advance|deposit|discount|balance|page|bill no|uhid|sum insured|gross bill)\b", re.I)
 
 
@@ -114,6 +120,27 @@ def _name(line):
     return " ".join(words) if re.search(r"[A-Za-z]{3}", " ".join(words)) else ""
 
 
+def _multiple(text, amount):
+    """Quantity and rate written in words, accepted only when they multiply to the amount."""
+    for rx, q, v in ((TIMES, 1, 2), (EACH, 2, 1)):
+        for m in rx.finditer(text):
+            qty, rate = to_number(m[q]), to_number(m[v])
+            if qty and rate and abs(qty * rate - amount) <= 1:
+                return qty, rate
+    return None
+
+
+def _below(words, mid, hgt, y, until):
+    """The visual lines printed under a row, before the next one: [(y, text)]."""
+    out = []
+    for i in sorted((i for i, m in enumerate(mid) if y + hgt * .6 < m < min(until - hgt * .5, y + hgt * 4.5)), key=lambda i: mid[i]):
+        if out and mid[i] - out[-1][0] < hgt * .5:
+            out[-1][1].append(i)
+        else:
+            out.append((mid[i], [i]))
+    return [(m, " ".join(words[i][0] for i in sorted(ii, key=lambda i: words[i][1][0]))) for m, ii in out]
+
+
 def rows_from_tags(words, probs):
     """Anchor a row at each AMOUNT and attach the closest description, quantity and rate.
     Returns the rows and the printed totals, most likely first."""
@@ -151,16 +178,32 @@ def rows_from_tags(words, probs):
                 continue
             j = int(ok[np.argmin(np.where(d[ok] < -hgt * .6, 1e9, abs(d[ok])))]) if t != "DESC" else int(ok[-1])
             if t == "DESC":
-                rows[j]["desc"].append((round(mid[i] / max(hgt * .6, 1)), words[i][1][0], words[i][0]))
+                rows[j]["desc"].append((round(mid[i] / max(hgt * .6, 1)), words[i][1][0], words[i][0], mid[i]))
             else:
                 rows[j][t.lower()] = to_number(words[i][0])
     line = {}                                # full text of each visual line, whatever the tags say
     for r, i in zip(rows, amts):
         line[id(r)] = " ".join(words[k][0] for k in range(len(words)) if abs(mid[k] - mid[i]) < hgt * .5 and k != i)
+    for k, r in enumerate(rows):             # the quantity may be written out, beside the name or on a small line under it
+        got, end = _multiple(line[id(r)], r["amount"] or 0), None
+        for y, text in _below(words, mid, hgt, r["y"], rows[k + 1]["y"] if k + 1 < len(rows) else 1e9):
+            sub, stay = _multiple(text, r["amount"] or 0), STAY.search(text)
+            if sub or stay:
+                got, end = got or sub or (float(stay[1]), None), y
+                break
+        if got and not (r["qty"] and r["qty"] > 1):
+            r["qty"], r["rate"] = got[0], got[1] or r["rate"]
+        last, keep = r["y"], []
+        for w in sorted(r["desc"], key=lambda w: w[3]):      # the name ends at that small line, or at a clear gap before the next heading
+            if w[3] - last > hgt * 1.6 or end is not None and w[3] > end - hgt * .5:
+                break
+            last = max(last, w[3])
+            keep.append(w)
+        r["desc"] = keep
     out, paid = [], []
     for r in rows:
         x = min((w[1] for w in r["desc"]), default=0)
-        r = {**r, "desc": " ".join(w for *_, w in sorted(r["desc"])) or _name(line[id(r)]), "x": x, "line": line[id(r)]}
+        r = {**r, "desc": " ".join(w[2] for w in sorted(r["desc"])) or _name(line[id(r)]), "x": x, "line": line[id(r)]}
         if r["amount"] and PAYMENT.search(r["line"]):
             paid.append({"name": r["line"], "amount": r["amount"]})
         elif r["desc"] and r["amount"]:
@@ -205,6 +248,35 @@ def fold_totals(rows, totals):
             if abs(whole - sum(amt[i] for i in c) - t) <= 1:
                 return without(c, t)
     return without(sure, totals[0] if totals else None)
+
+
+def most_detailed(rows, total, marks):
+    """A bill may list the same charges twice, as a summary and again in detail. Each list adds up to the total.
+    Returns (rows of the longest list, the other rows), or None when there is only one list."""
+    cuts, s = {n for v, n in marks if abs(v - total) <= 1}, 0.0
+    for i, r in enumerate(rows):
+        s += r["amount"]
+        if abs(s - total) <= 1:
+            cuts.add(i + 1)
+            break
+    edges = sorted({0, len(rows), *cuts})
+    lists = [(a, b) for a, b in itertools.pairwise(edges) if abs(sum(r["amount"] for r in fold_totals(rows[a:b], [total])[0]) - total) <= 1]
+    if len(lists) < 2:
+        return None
+    a, b = max(lists, key=lambda ab: ab[1] - ab[0])
+    return rows[a:b], rows[:a] + rows[b:]
+
+
+def unlabelled_total(rows):
+    """When no total was recognised: a row near the end that equals everything above it is the total, whatever it is called.
+    Returns (rows, total, rows below it), or None."""
+    for n in range(len(rows) - 1, max(2, len(rows) - 5), -1):
+        v, above = rows[n]["amount"], sum(r["amount"] for r in rows[:n])
+        if abs(sum(r["amount"] for r in fold_totals(rows[:n], [v])[0]) - v) <= 1:
+            return rows[:n], v, rows[n + 1:]
+        if TOTAL_NAME.search(rows[n]["line"]) and abs(above - v) <= .2 * v:      # a line was misread, so the sum is only close
+            return rows[:n], v, rows[n + 1:]
+    return None
 
 
 def heuristic_rows(words):
@@ -348,14 +420,22 @@ def parse_pages(pages, tagger, check=True):
             totals = [t] + totals if t else totals
         rows += r
     if tagger:
-        top = max(totals, default=0)
+        top, also = max(totals, default=0), []
+        name = lambda x: {"name": x["line"] or x["desc"], "amount": x["amount"]}  # noqa: E731
+        if not any(abs(sum(x["amount"] for x in fold_totals(rows, [v])[0]) - v) <= 1 for v in totals) and (hit := unlabelled_total(rows)):
+            rows, top, below = hit
+            totals, marks, paid = [top], [], paid + [name(x) for x in below]
+        if top and (hit := most_detailed(rows, top, marks)):
+            rows, also = hit
+            marks = []
         # Nothing below the final printed total is a charge, if the rows above it already explain that total.
         for v, n in marks:
             if v == top and n < len(rows) and abs(sum(x["amount"] for x in fold_totals(rows[:n], [v])[0]) - v) <= 1:
-                paid += [{"name": x["line"] or x["desc"], "amount": x["amount"]} for x in rows[n:]]
+                paid += [name(x) for x in rows[n:]]
                 rows = rows[:n]
                 break
         rows, repeats, total = fold_totals(rows, [v for v in totals if v >= top / 2])   # smaller ones are section subtotals
+        repeats = also + repeats
     else:
         repeats, total = [], totals[0] if totals else None
     if check:
