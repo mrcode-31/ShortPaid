@@ -18,6 +18,7 @@ clauses = {"tests": tests, "models": {label(p): p["row"] for p in parts}}
 
 c, f, g = load("claims.json"), load("classifier.json"), load("rag.json")
 lm, us = load("parts/llm_baseline.json"), load("parts/llm_baseline_ours.json")
+w = load("policies.json")
 md = f"""**Finding wrong deductions.** {c['claims']} generated claims, {c['wrong_cuts']} with a planted error and {c['correct_claims']} settled correctly.
 "Unfamiliar item names" uses wording the classifier never saw, and is the better guide to real use.
 
@@ -53,6 +54,12 @@ The model reads the rows, then arithmetic decides which rows repeat others: a ro
 
 The hard clauses are typical policy sentences with traps. A bug found on them was fixed, so the 3B rows on that column are a little optimistic.
 The app uses the last method when a language model is on, shows the quote behind each field, and asks you to confirm it.
+
+**Whole policies.** {w['policies']} published wordings from irdai.gov.in, compared with the rules a person finds in them (`scripts/eval_policies.py`). A limit that depends on the plan, age, city or an option counts as wrong if it is filled in.
+
+{table(["Policies", "Rules found", "Wrong rules filled in"], [["8 wordings, first time read", f"{w['first_look']['rules_found']} of {w['first_look']['rules']}", w['first_look']['wrong_rules']], ["The same 8, read by the earlier version", f"{w['first_look']['before']['rules_found']} of {w['first_look']['rules']}", w['first_look']['before']['wrong_rules']], [f"All {w['policies']}, after fixing what they showed", f"{w['rules_found']} of {w['rules']}", w['wrong_rules']]])}
+
+The first row is the fair estimate for a policy it has not seen. The earlier version also failed with an error on two of the eight.
 
 **Finding the right rule.** {g['fresh']['questions']} fresh questions, written before the search was tried on them, and {g['tuned']['questions']} that were used for tuning.
 

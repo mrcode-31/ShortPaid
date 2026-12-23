@@ -86,7 +86,9 @@ SAMPLE = [BillLine.known("Room", 60000, "room", 5), BillLine.known("ICU", 60000,
           BillLine.known("Medicines", 40000, "pharmacy"), BillLine.known("Gloves", 5000, "consumable"), BillLine.known("Admission fee", 1000, "non_medical")]
 CUES = {"room_cap": r"room|accommodat|ward|board|bed", "room_cap_pct": r"room|accommodat|ward|board|bed", "icu_cap": r"icu|intensive|iccu",
         "icu_cap_pct": r"icu|intensive|iccu", "copay_pct": r"co-?pay|bear|borne|share|insured pays|you pay", "deductible": r"deductible|first|exceed|cross|excess|over and above",
-        "sublimit": r"limit|cap|maximum|most|up to|restrict", "room_scope": r"proportion|ratio|difference|scale|extra rent|nothing else"}
+        "sublimit": r"limit|cap|maximum|most|up to|restrict", "room_scope": r"proportion|pro-?rat|ratio|difference|scale|extra rent|nothing else"}
+
+NOT_ROOM = re.compile(r"premium|refund|cancel|sum insured (?:will|shall) be proportion", re.I)      # these are shared out in proportion too
 
 
 def check(term: Term, source: str):
@@ -108,6 +110,8 @@ def check(term: Term, source: str):
             return None, "a daily limit above 10% of the sum insured is not plausible"
     if term.field in CUES and not re.search(CUES[term.field], term.quote, re.I):
         return None, f"the quote does not mention what {term.field} is about"
+    if term.field == "room_scope" and (NOT_ROOM.search(term.quote) or not re.search(r"room|accommodat|\brent", source, re.I)):
+        return None, "this is not about a room that costs more than the limit"
     if v is False:
         return None, "only list exclusions that apply"
     base = Policy(sum_insured=500000, excludes_non_medical=False, room_cap=5000 if term.field == "room_scope" else None, room_scope="room_only")
@@ -165,14 +169,26 @@ def extract(text: str, llm, repairs=2, trace=None) -> dict:
     return good
 
 
-AMT = r"(?:rs\.?|inr|₹)\s*([\d,]+)"
+AMT = r"(?<![a-z])(?:rs\.?|inr|₹)\s*(\d[\d,]*)"
 PCT = r"(\d+(?:\.\d+)?|one|two|three|five|ten|fifteen|twenty)\s*(?:%|per ?cent)"
 PATTERNS = [
-    ("room_cap_pct", rf"room[^.]*?{PCT}[^.]*?sum insured"), ("room_cap", rf"(?:room|accommodation)[^.]*?{AMT}"),
-    ("icu_cap_pct", rf"(?:icu|intensive)[^.]*?{PCT}[^.]*?sum insured"), ("icu_cap", rf"(?:icu|intensive)[^.]*?{AMT}"),
+    ("room_cap_pct", rf"room[^.]*?{PCT}[^.]*?(?:sum insured|\bsi\b)"), ("room_cap", rf"(?:room|accommodation)[^.]*?{AMT}"),
+    ("icu_cap_pct", rf"(?:icu|intensive)[^.]*?{PCT}[^.]*?(?:sum insured|\bsi\b)"), ("icu_cap", rf"(?:icu|intensive)[^.]*?{AMT}"),
     ("copay_pct", rf"(?:co-?pay\w*|shall bear)[^.]*?{PCT}"), ("copay_pct", rf"{PCT}[^.]*?co-?pay"),
     ("deductible", rf"deductible[^.]*?{AMT}"), ("deductible", rf"first\s*{AMT}"), ("sublimit", rf"(?:surgery|treatment|cataract|sub-?limit)[^.]*?{AMT}"),
 ]
+
+
+def _scope(text):
+    """How far a proportionate cut reaches, from the clause that states it."""
+    if re.search(r"no proportionate", text, re.I):
+        return "room_only"
+    if re.search(r"(not|exclud)[^.]*(pharmacy|medicines|implants|diagnostic)", text, re.I):
+        return "associated"
+    listed = re.search(r"associated? medical expenses\s+(?:shall |will )?(?:include|mean|comprise)s?([^.]*)", text, re.I)
+    if listed and not re.search(r"pharmac|medicines|drugs|implant|diagnos|consumable", listed.group(1), re.I):
+        return "associated"
+    return "all"
 
 
 def extract_patterns(text: str) -> dict:
@@ -182,23 +198,16 @@ def extract_patterns(text: str) -> dict:
         m = re.search(rx, low, re.I)
         if m and f not in out:
             g = m.group(1).replace(",", "").lower()
-            out[f] = {"value": float(WORDS.get(g, g)), "quote": m.group(0)}
-    if re.search(r"(annexure i\b|non-medical|personal comfort|registration)[^.]*(not|excluded)", low, re.I):
-        out["excludes_non_medical"] = {"value": True, "quote": ""}
-    if re.search(r"(consumables|disposables)[^.]*(not covered|excluded|not payable)", low, re.I):
-        out["excludes_consumables"] = {"value": True, "quote": ""}
-    if re.search(r"proportion", low, re.I):
-        neg = re.search(r"(not|exclud)[^.]*(pharmacy|medicines|implants|diagnostic)", low, re.I)
-        out["room_scope"] = {"value": "room_only" if re.search(r"no proportionate", low, re.I) else "associated" if neg else "all", "quote": ""}
+            v = float(WORDS.get(g, g))
+            if v >= 100 or f.endswith("_pct") and v <= 50:           # "we pay only 90%" is not a 90% co-payment
+                out[f] = {"value": v, "quote": m.group(0)}
+    m = re.search(r"[^.]*(annexure i\b|non-medical|personal comfort|registration)[^.]*(not|excluded)[^.]*|[^.]*expenses (that are )?not covered[^.]*annexure i\b[^.]*", low, re.I)
+    if m:
+        out["excludes_non_medical"] = {"value": True, "quote": re.sub(r"\s+Sl$", "", m.group(0).strip())}
+    m = re.search(r"[^.]*(consumables|disposables)[^.]*(not covered|excluded|not payable)[^.]*", low, re.I)
+    if m:
+        out["excludes_consumables"] = {"value": True, "quote": m.group(0).strip()}
+    cut = next((m for m in re.finditer(r"[^.]*(proportion|pro-?rat)[^.]*", low, re.I) if not NOT_ROOM.search(m.group(0))), None)
+    if cut and re.search(r"room|accommodat|\brent", low, re.I):
+        out["room_scope"] = {"value": _scope(low), "quote": cut.group(0).strip()}
     return out
-
-
-def split_wording(text: str, size=900):
-    """Pick the passages worth sending to the model: those that mention a payment rule."""
-    cue = re.compile(r"room rent|room,? boarding|proportion|associate|co-?pay|deductible|sub-?limit|intensive care|\bicu\b|consumables|non-medical|annexure i\b|sum insured per day", re.I)
-    paras, out = re.split(r"\n\s*\n|(?<=\.)\s*\n", text), []
-    for p in paras:
-        p = re.sub(r"\s+", " ", p).strip()
-        if len(p) > 30 and cue.search(p):
-            out += [p[i:i + size] for i in range(0, len(p), size)]
-    return out[:25]

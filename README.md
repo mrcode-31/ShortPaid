@@ -127,6 +127,16 @@ The model reads the rows, then arithmetic decides which rows repeat others: a ro
 The hard clauses are typical policy sentences with traps. A bug found on them was fixed, so the 3B rows on that column are a little optimistic.
 The app uses the last method when a language model is on, shows the quote behind each field, and asks you to confirm it.
 
+**Whole policies.** 23 published wordings from irdai.gov.in, compared with the rules a person finds in them (`scripts/eval_policies.py`). A limit that depends on the plan, age, city or an option counts as wrong if it is filled in.
+
+| Policies | Rules found | Wrong rules filled in |
+|---|---|---|
+| 8 wordings, first time read | 12 of 15 | 7 |
+| The same 8, read by the earlier version | 10 of 15 | 12 |
+| All 23, after fixing what they showed | 65 of 66 | 2 |
+
+The first row is the fair estimate for a policy it has not seen. The earlier version also failed with an error on two of the eight.
+
 **Finding the right rule.** 12 fresh questions, written before the search was tried on them, and 28 that were used for tuning.
 
 | Search | Right first, fresh | Right first, tuned | Out-of-date or wrong-insurer result in top 3, tuned |
@@ -150,6 +160,7 @@ These sets are small, so one question moves a fresh score by 8 points.
 ## Limits
 
 - **The numbers above come from generated claims and bills.** One real bill has been tried. It was misread at first, and the fix is covered by a test with made-up names and amounts. One bill is not a measure of accuracy, so real accuracy is still unknown.
+- Some wordings cut every charge except medicines when the room costs too much. The app has no setting for that, so it uses "every charge", which can hide a wrong cut to medicines.
 - The rules library (`data/corpus.jsonl`) has 71 entries: summaries with short quotes, each linked to its source. The 2020 IRDAI circular and the Ombudsman award figures were checked against the original documents. The 2024 circulars were read from copies on third-party sites. Check the original before relying on it.
 - The awards were picked because they concern room rent, proportionate cuts, co-pay or non-payable items. They are examples, not odds of winning.
 - Policy porting is not built.
@@ -161,6 +172,7 @@ These sets are small, so one question moves a fresh score by 8 points.
 |---|---|
 | `shortpaid/engine.py`, `infer.py` | Exact calculator and hidden-rule inference |
 | `shortpaid/classify.py`, `layout.py` | The two trained models |
+| `shortpaid/policydoc.py`, `clauses.py` | Reading a whole policy: the certificate first, then the clauses it switches on |
 | `shortpaid/clauses.py`, `rag.py`, `llm.py` | Clause extraction, search with citations, model adapters |
 | `shortpaid/api.py`, `web/` | FastAPI service and Next.js app |
 | `scripts/` | Data generation, training and every benchmark above |

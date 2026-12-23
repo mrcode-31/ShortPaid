@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import DateTime, String, Text, create_engine, delete, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
-from . import clauses, evidence, explain, layout, llm, minilm, rag, rulebook
+from . import evidence, explain, layout, llm, minilm, policydoc, rag, rulebook
 from .classify import LineClassifier
 from .domain import BillLine, Cat, Claim, Policy
 from .engine import Rule, calculate, rule_for
@@ -183,20 +183,7 @@ class WordingIn(BaseModel):
 
 
 def read_terms(text):
-    parts, terms, used = clauses.split_wording(text), {}, None
-    for p in parts or [text[:900]]:
-        got = {}
-        if model():
-            try:
-                got, used = clauses.extract(p, model()), model().name
-            except llm.LLMError:
-                got = {}
-        got = clauses.fill_gaps(got, p)
-        for g in got.values():
-            g["quote"] = g["quote"] or p
-        for k, v in got.items():
-            terms.setdefault(k, v)
-    return {"terms": terms, "passages": len(parts), "model": used or "patterns"}
+    return policydoc.read(text, model())
 
 
 @app.post("/api/read-policy-text")

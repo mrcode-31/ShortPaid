@@ -6,13 +6,30 @@ import { api, type Case, CATS, type Cat, catName, emptyPolicy, type Lang, type L
 type Fix = { row: number; from: number; to: number; why: string };
 type Extra = { name: string; amount: number };
 type BillCheck = { sum: number; total: number | null; matches: boolean; fixes: Fix[]; suggestions: Fix[][]; category_totals: Extra[]; not_charges: Extra[] };
-type Terms = { terms: Record<string, { value: number | boolean | string; quote: string }>; model: string };
+type Term = { value: number | boolean | string | null; quote: string };
+type Terms = { terms: Record<string, Term>; sometimes: (Term & { field: string })[]; left_out: string[]; room_by_category: boolean; starts: string | null; ends: string | null; insurer: string | null; model: string };
 const blank: Line = { description: "", amount: 0, qty: 1, probs: null, confirmed: false };
 
 const numeric: [keyof Policy, string, string][] = [
   ["sum_insured", "Sum insured (₹)", "500000"], ["room_cap", "Room limit per day (₹)", "No limit"], ["room_cap_pct", "or room limit (% of sum insured)", "No limit"], ["icu_cap", "ICU limit per day (₹)", "No limit"],
   ["icu_cap_pct", "or ICU limit (% of sum insured)", "No limit"], ["copay_pct", "Co-payment (%)", "0"], ["deductible", "Deductible (₹)", "0"], ["sublimit", "Limit for this treatment (₹)", "No limit"],
 ];
+
+const day = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+const termName: Record<string, string> = {
+  sum_insured: "Sum insured", room_cap: "Room limit per day", room_cap_pct: "Room limit per day", cap_includes_nursing: "Room limit also covers nursing", icu_cap: "ICU limit per day", icu_cap_pct: "ICU limit per day", copay_pct: "Co-payment",
+  deductible: "Deductible", sublimit: "Limit for one treatment", excludes_non_medical: "Non-medical items", excludes_consumables: "Consumables", room_scope: "If the room costs more than the limit",
+};
+const scopeName: Record<string, string> = { room_only: "only the room charge is cut", associated: "room, doctor, nursing and theatre charges are cut", all: "every charge is cut" };
+const termValue = (k: string, v: Term["value"]) => {
+  if (v === null) return "no limit in rupees";
+  if (k === "room_scope") return scopeName[String(v)];
+  if (k.startsWith("excludes")) return v ? "not covered" : "covered";
+  if (typeof v === "boolean") return v ? "yes" : "no";
+  if (k === "copay_pct") return v ? `${v}%` : "none";
+  if (k.endsWith("_pct")) return `${v}% of the sum insured`;
+  return v ? rs(Number(v)) : "none";
+};
 
 export default function Editor({ start, busy, serverError, onDone, lang }: { start: Case | null; busy: boolean; serverError: string; onDone: (c: Case) => void; lang: Lang }) {
   const [lines, setLines] = useState<Line[]>([{ ...blank }]);
@@ -24,6 +41,7 @@ export default function Editor({ start, busy, serverError, onDone, lang }: { sta
   const [wording, setWording] = useState("");
   const [wait, setWait] = useState("");
   const [note, setNote] = useState("");
+  const [read, setRead] = useState<Terms | null>(null);
   const [err, setErr] = useState("");
   const total = lines.reduce((s, l) => s + (l.amount || 0), 0);
   const edit = (i: number, p: Partial<Line>) => setLines(lines.map((l, k) => (k === i ? { ...l, ...p } : l)));
@@ -41,17 +59,19 @@ export default function Editor({ start, busy, serverError, onDone, lang }: { sta
     setLines(r.lines);
     setCheck(r.check);
   });
-  const applyTerms = (r: Terms) => {
+  const applyTerms = (r: Terms, whole: boolean) => {
     const keys = Object.keys(r.terms);
-    if (!keys.length) { setNote("We found no payment rules in this wording. Fill in the fields yourself."); return; }
-    setPolicy((p) => ({ ...p, ...Object.fromEntries(keys.map((k) => [k, r.terms[k].value])) }));
+    setRead(r);
+    // Limits from an earlier policy must not stay behind when another one is read.
+    if (keys.length) setPolicy((p) => ({ ...(whole ? { ...emptyPolicy, sum_insured: p.sum_insured } : p), ...Object.fromEntries(keys.map((k) => [k, r.terms[k].value])) }));
+    setMeta((m) => ({ ...m, start: r.starts ?? m.start, insurer: r.insurer ?? m.insurer }));
     setQuotes(keys.map((k) => r.terms[k].quote));
-    setNote(`We filled in ${keys.length} ${keys.length === 1 ? "field" : "fields"} from the wording. Check each one against the quotes below.`);
+    setNote(keys.length ? "Here is what we read. Check each rule against its quote, and change anything that is wrong below." : "We found no payment rules in this wording. Fill in the fields yourself.");
   };
   const readPolicy = (f?: File) => f && work("Reading the policy. A long wording can take a few minutes.", async () => {
     const b = new FormData();
     b.append("file", f);
-    applyTerms(await api<Terms>("read-policy", b));
+    applyTerms(await api<Terms>("read-policy", b), true);
   });
   const submit = () => {
     const good = lines.filter((l) => l.description.trim() && l.amount > 0);
@@ -66,6 +86,7 @@ export default function Editor({ start, busy, serverError, onDone, lang }: { sta
     setLines(start.claim.lines);
     setPolicy(start.claim.policy);
     setQuotes(start.clauses);
+    setRead(null);
     setMeta({ paid: String(start.claim.paid), start: start.claim.policy_start ?? "", admitted: start.claim.admitted_on ?? "", insurer: start.insurer ?? "" });
   };
 
@@ -99,8 +120,16 @@ export default function Editor({ start, busy, serverError, onDone, lang }: { sta
       <section>
         <h2>The policy</h2>
         <div className="two"><label>Upload the policy wording (PDF)<input id="policy-file" type="file" accept=".pdf" disabled={!!wait} onChange={(e) => { void readPolicy(e.target.files?.[0]); e.target.value = ""; }} /></label>
-          <label>or paste the room rent and co-payment clauses<textarea id="wording" rows={3} value={wording} onChange={(e) => setWording(e.target.value)} /><button className="chip" style={{ justifySelf: "start", marginTop: 6 }} disabled={!!wait || wording.trim().length < 10} onClick={() => work("Reading the clauses.", async () => applyTerms(await api<Terms>("read-policy-text", { text: wording })))}>Read these clauses</button></label></div>
-        {note && <div className="note" role="status"><p>{note}</p>{quotes.map((q, i) => <p key={i} className="small">“{q}”</p>)}</div>}
+          <label>or paste the room rent and co-payment clauses<textarea id="wording" rows={3} value={wording} onChange={(e) => setWording(e.target.value)} /><button className="chip" style={{ justifySelf: "start", marginTop: 6 }} disabled={!!wait || wording.trim().length < 10} onClick={() => work("Reading the clauses.", async () => applyTerms(await api<Terms>("read-policy-text", { text: wording }), false))}>Read these clauses</button></label></div>
+        {note && <div className="note" role="status"><p>{note}</p>
+          {read && Object.entries(read.terms).map(([k, t]) => <p key={k}><strong>{termName[k] ?? k}: {termValue(k, t.value)}</strong><br /><span className="small">“{t.quote.length > 320 ? `${t.quote.slice(0, 320)}…` : t.quote}”</span></p>)}
+          {!read && quotes.map((q, i) => <p key={i} className="small">“{q}”</p>)}
+          {read && read.starts && <p><strong>Policy period: {day(read.starts)}{read.ends ? ` to ${day(read.ends)}` : ""}</strong></p>}
+          {read && read.room_by_category && <p>This policy sets your room by category, not by a rupee limit. If the insurer says your room was above your category, enter that category&apos;s daily rent as the room limit.</p>}
+          {read && read.left_out.length > 0 && <p>We skipped the clauses for {read.left_out.join(", ")}, because your certificate does not show them as chosen.</p>}
+          {read && read.sometimes.length > 0 && <><p>We did not fill these in, because they apply only in some cases. Add them below if they apply to you.</p>{read.sometimes.map((t, i) => <p key={i}><strong>{termName[t.field]}: {termValue(t.field, t.value)}</strong><br /><span className="small">“{t.quote}”</span></p>)}</>}
+        </div>}
+        {read?.ends && meta.admitted && (meta.admitted > read.ends || (read.starts && meta.admitted < read.starts)) && <p className="err">The admission date is outside this policy&apos;s period, so this policy may not cover the stay.</p>}
         <div className="grid">{numeric.map(([k, name, ph]) => <label key={k}>{name}<input id={k} type="number" min={0} step="any" placeholder={ph} value={(policy[k] as number | null) || ""} onChange={(e) => setPolicy({ ...policy, [k]: e.target.value === "" ? (k === "copay_pct" || k === "deductible" || k === "sum_insured" ? 0 : null) : +e.target.value })} /></label>)}
           <label>If the room costs more than the limit, the policy cuts<select id="room_scope" value={policy.room_scope} onChange={(e) => setPolicy({ ...policy, room_scope: e.target.value as Policy["room_scope"] })}><option value="unspecified">I don&apos;t know</option><option value="associated">Room, nursing, doctors and theatre</option><option value="room_only">Room rent only</option><option value="all">Every charge on the bill</option></select></label></div>
         {([["cap_includes_nursing", "The room limit also covers nursing (“room, boarding and nursing”)"], ["excludes_non_medical", "Non-medical items are not covered"], ["excludes_consumables", "Consumables are not covered"]] as const).map(([k, name]) => <label key={k} className="check"><input id={k} type="checkbox" checked={policy[k]} onChange={(e) => setPolicy({ ...policy, [k]: e.target.checked })} />{name}</label>)}
