@@ -1,7 +1,7 @@
 export type Lang = "en" | "hi";
 export const CATS = ["room", "icu", "nursing", "professional", "ot", "pharmacy", "consumable", "implant", "diagnostic", "non_medical"] as const;
 export type Cat = (typeof CATS)[number];
-export type Line = { description: string; amount: number; qty: number; probs: Partial<Record<Cat, number>> | null; confirmed: boolean };
+export type Line = { description: string; amount: number; qty: number; probs: Partial<Record<Cat, number>> | null; confirmed: boolean; section?: Cat[] | null };
 export type Scope = "room_only" | "associated" | "all" | "unspecified";
 export type Policy = {
   name: string; sum_insured: number; room_cap: number | null; room_cap_pct: number | null; cap_includes_nursing: boolean; icu_cap: number | null; icu_cap_pct: number | null;

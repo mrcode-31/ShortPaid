@@ -90,3 +90,45 @@ def test_a_refund_clause_is_never_a_room_rule():
     q = "a refund of the premium paid subject only to a deduction of a proportionate risk premium"
     assert "room_scope" not in clauses.extract_patterns("Room rent is covered. The policyholder shall get " + q + ".")
     assert clauses.check(clauses.Term(field="room_scope", value="all", quote=q), "Room rent is covered. " + q)[1]
+
+
+SCOPES = {
+    "associated": [
+        "If you take a room above your limit, doctor, nursing and theatre charges are paid in the ratio of the limit to the actual rent. Medicines and tests are paid in full.",
+        "For a costlier room we settle surgeon's fees, nursing and operation theatre charges on a pro-rata basis.",
+        "Where the room rent exceeds the eligible amount, all other charges except medicines, implants, consumables and diagnostics are reduced proportionately.",
+        "In a room of a higher tariff, associated medical expenses will be payable in the same ratio as eligible rent to actual rent.",
+        "Your share of nursing, doctor and theatre bills rises in proportion if the room rent is more than the limit. This does not touch pharmacy, implant or diagnostic bills.",
+        "Room rent above the limit leads to a rateable reduction in medical practitioners' fees, nursing and theatre charges, excluding the cost of drugs, implants and investigations."],
+    "all": [
+        "If the room rent is above the limit, every item of the hospital bill will be paid in the same ratio.",
+        "When a higher room is taken, the whole claim, including medicines and diagnostics, is scaled down in proportion to the eligible rent.",
+        "A room dearer than the limit reduces all other charges, whatever their nature, on a pro-rata basis.",
+        "Should the accommodation cost more than the eligible tariff, the total bill shall be settled proportionately.",
+        "All expenses other than ICU charges, including the cost of drugs and implants, are reduced proportionately if the room rent limit is exceeded."],
+    "room_only": [
+        "If you choose a costlier room, you bear only the difference in room rent. The remaining charges are paid in full.",
+        "We do not apply proportionate deductions. Only the rent above the limit is yours to pay when you take a higher room.",
+        "Excess room rent alone is payable by you; no pro-rata cut is made on other charges when a room above the limit is used.",
+        "A higher room will not lead to any proportionate deduction from doctor or theatre charges. You pay the extra rent only."],
+    None: [
+        "On cancellation the premium is refunded in proportion to the unexpired period.",
+        "Room rent is paid up to the limit in the schedule.",
+        "The sum insured will be proportionately shared between family members."]}
+
+
+@pytest.mark.parametrize("want,text", [(k, t) for k, v in SCOPES.items() for t in v])
+def test_what_a_costly_room_cuts_in_many_wordings(want, text):
+    assert policydoc.read(text)["terms"].get("room_scope", {}).get("value") == want
+
+
+def test_schedule_wordings_and_treatment_limits():
+    r = policydoc.read("""Period of cover 1st June 2024 to 31st May 2025
+Sum insured per person Rs. 6,00,000
+Voluntary co-payment 15%
+Voluntary deductible No
+Cataract surgery up to Rs. 40,000
+Ambulance up to Rs. 2,000
+""" + "Other text here.\n" * 400)
+    assert (values(r)["sum_insured"], values(r)["copay_pct"], r["starts"].isoformat(), r["ends"].isoformat()) == (600000, 15, "2024-06-01", "2025-05-31")
+    assert [(x["name"], x["value"]) for x in r["limits"]] == [("Cataract surgery", 40000)] and "sublimit" not in r["terms"]

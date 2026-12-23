@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 
 import numpy as np
 
@@ -65,8 +66,56 @@ def ece(p, y, bins=10):
     return float(sum(abs(conf[edges == b].mean() - ok[edges == b].mean()) * (edges == b).mean() for b in np.unique(edges)))
 
 
+def with_section(p, section):
+    """Weigh the name against the heading it is printed under. Hospitals often file disposables under pharmacy, so that pull is weaker."""
+    if not section:
+        return p
+    w = np.ones(len(CATS))
+    for c in section:
+        w[CATS.index(c)] = 15
+    if Cat.PHARMACY in section:
+        w = np.maximum(w, [5 if c == Cat.CONSUMABLE else 2 if c == Cat.IMPLANT else 1 for c in CATS])
+    return p * w / (p * w).sum()
+
+
+def save_chars(pipe, path):
+    """Store the trained TF-IDF model as plain arrays, so serving does not need scikit-learn."""
+    tf, lr = pipe[0], pipe[-1]
+    terms = sorted(tf.vocabulary_, key=tf.vocabulary_.get)
+    np.savez_compressed(path, terms="\n".join(terms), idf=tf.idf_.astype(np.float32), coef=lr.coef_.astype(np.float32), bias=lr.intercept_.astype(np.float32), classes=lr.classes_)
+
+
+class CharModel:
+    """The stored TF-IDF model: groups of 2 to 5 letters inside each word, then a linear layer."""
+
+    def __init__(self, path):
+        z = np.load(path)
+        self.at = {t: i for i, t in enumerate(str(z["terms"]).split("\n"))}
+        self.idf, self.coef, self.bias, self.classes = z["idf"], z["coef"], z["bias"], z["classes"]
+
+    def probs(self, texts):
+        out = np.zeros((len(texts), len(CATS)))
+        for k, t in enumerate(texts):
+            n = Counter()
+            for w in clean(t).split():
+                w = f" {w} "
+                for size in range(2, 6):
+                    n.update(w[i:i + size] for i in range(max(len(w) - size, 0) + 1))
+                    if len(w) <= size:
+                        break
+            hits = [(self.at[g], c) for g, c in n.items() if g in self.at]
+            z = self.bias.astype(float)
+            if hits:
+                i, c = map(np.array, zip(*hits))
+                v = (1 + np.log(c)) * self.idf[i]
+                z = z + self.coef[:, i] @ (v / np.linalg.norm(v))
+            out[k, self.classes] = softmax(z[None])[0]
+        return out
+
+
 class LineClassifier:
-    """The served model: fine-tuned MiniLM in ONNX with a calibrated temperature."""
+    """The served model: a fine-tuned MiniLM in ONNX with a calibrated temperature, averaged with the letter-group model.
+    One knows what words mean, the other copes with brand names and misspellings, and they make different mistakes."""
 
     def __init__(self, path=None):
         import onnxruntime as ort
@@ -74,6 +123,7 @@ class LineClassifier:
         self.s = ort.InferenceSession(str(path / "model.onnx"), providers=["CPUExecutionProvider"])
         self.t = json.loads((path / "meta.json").read_text())["temperature"]
         self.tok = tokenizer(32)
+        self.chars = CharModel(path / "chars.npz") if (path / "chars.npz").exists() else None
 
     def logits(self, texts):
         out = []
@@ -83,13 +133,17 @@ class LineClassifier:
                                          "mask": np.array([e.attention_mask for e in enc], np.int64)})[0])
         return np.concatenate(out)
 
-    def probs(self, texts, calibrated=True):
-        return softmax(self.logits(texts) / (self.t if calibrated else 1.0))
+    def probs(self, texts, calibrated=True, both=True):
+        p = softmax(self.logits(texts) / (self.t if calibrated else 1.0))
+        if both and self.chars and len(texts):
+            p = np.sqrt(p * self.chars.probs(texts))
+            p /= p.sum(1, keepdims=True)
+        return p
 
     def label(self, lines):
         """Fill in probabilities on lines the user has not confirmed."""
         todo = [x for x in lines if not x.confirmed or not x.probs]
         if todo:
             for x, p in zip(todo, self.probs([x.description for x in todo])):
-                x.probs = {c: float(v) for c, v in zip(CATS, p) if v >= .001}
+                x.probs = {c: float(v) for c, v in zip(CATS, with_section(p, x.section)) if v >= .001}
         return lines

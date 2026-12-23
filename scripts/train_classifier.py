@@ -6,7 +6,7 @@ import torch
 from sklearn.metrics import f1_score
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
-from shortpaid import classify as C, minilm, synth  # noqa: E402
+from shortpaid import classify as C, compose, minilm, synth  # noqa: E402
 
 torch.manual_seed(0); random.seed(0); np.random.seed(0)
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -61,9 +61,14 @@ def rows(h, n, seed=0):
     return [x[0] for x in d], np.array([Y[x[1]] for x in d])
 
 
+def widen(xs, ys, n, seed):
+    """Add wordings composed from parts (shortpaid/compose.py) to the invented hospitals' lines."""
+    d = compose.dataset(n, seed, synth.BRANDS, avoid)
+    return xs + [t for t, _ in d], np.concatenate([ys, [Y[c] for _, c in d]])
+
+
 full = {c: list(v) for c, v in synth.ITEMS.items()}
 drugs = list(synth.DRUGS)
-xtr, ytr = rows(TRAIN, 110)
 xte, yte = rows(TEST, 50)
 xca, yca = rows(CAL, 50)
 with open(ROOT / "data/final_test_lines.csv") as f:
@@ -72,17 +77,27 @@ xch, ych = [r["text"] for r in ch], np.array([Y[r["category"]] for r in ch])
 with open(ROOT / "data/challenge_lines.csv") as f:   # seen during development, so reported apart
     dv = list(csv.DictReader(f))
 xdv, ydv = [r["text"] for r in dv], np.array([Y[r["category"]] for r in dv])
+avoid = xch + xdv      # no composed line may repeat a test line
+xtr, ytr = widen(*rows(TRAIN, 110), 22000, 5)
 
 # Temperature: fitted on wording the model never saw, because real bills will contain new wording.
 r = random.Random(1)
 for c in full:
     synth.ITEMS[c] = r.sample(full[c], int(len(full[c]) * .75))
 synth.DRUGS[:] = r.sample(drugs, int(len(drugs) * .75))
-xs, ys = rows(TRAIN, 60)
+lists = compose.vocab(); words = [list(v) for v in lists]
+kept = [set(r.sample(v, int(len(v) * .75))) for v in words]
+for v, w, k in zip(lists, words, kept):
+    v[:] = [x for x in w if x in k]
+xs, ys = widen(*rows(TRAIN, 60), 12000, 6)
+for v, w, k in zip(lists, words, kept):
+    v[:] = [x for x in w if x not in k]
 for c in full:
     synth.ITEMS[c] = [v for v in full[c] if v not in synth.ITEMS[c]]
 synth.DRUGS[:] = [v for v in drugs if v not in synth.DRUGS]
-xun, yun = rows(CAL, 50, 7)
+xun, yun = widen(*rows(CAL, 50, 7), 1500, 8)
+for v, w in zip(lists, words):
+    v[:] = w
 synth.ITEMS.update(full); synth.DRUGS[:] = drugs
 part = train(xs, ys, 2)
 T_new = C.fit_temperature(logits(part, xun), yun)
@@ -99,6 +114,7 @@ torch.onnx.export(net, (ids, mask), out / "model.onnx", input_names=["ids", "mas
 (out / "meta.json").write_text(json.dumps({"temperature": T_new, "temperature_seen_wording": T_seen, "labels": C.LABELS}))
 
 lr = C.train_tfidf(xtr, ytr)
+C.save_chars(lr, out / "chars.npz")
 clf = C.LineClassifier()
 res = {"train_lines": len(xtr), "test_lines": len(xte), "final_test_lines": len(xch), "dev_lines": len(xdv), "temperature": T_new, "temperature_seen_wording": T_seen, "models": {}}
 
@@ -114,8 +130,9 @@ def score(name, ps, extra=None):
 score("keyword rules", [C.keyword_probs(x) for x in (xte, xch, xdv)])
 score("tf-idf + logistic regression", [lr.predict_proba(x) for x in (xte, xch, xdv)])
 t0 = time.time(); clf.probs(xte); ms = (time.time() - t0) / len(xte) * 1000
-score("fine-tuned MiniLM, uncalibrated", [clf.probs(x, False) for x in (xte, xch, xdv)])
-score("fine-tuned MiniLM, calibrated", [clf.probs(x) for x in (xte, xch, xdv)], {"ms_per_line": round(ms, 2)})
+score("fine-tuned MiniLM, uncalibrated", [clf.probs(x, False, both=False) for x in (xte, xch, xdv)])
+score("fine-tuned MiniLM, calibrated", [clf.probs(x, both=False) for x in (xte, xch, xdv)])
+score("both combined, used by the app", [clf.probs(x) for x in (xte, xch, xdv)], {"ms_per_line": round(ms, 2)})
 
 # Active learning: which 25 lines to label next, chosen by uncertainty or at random.
 from sklearn.linear_model import LogisticRegression  # noqa: E402

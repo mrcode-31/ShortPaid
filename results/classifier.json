@@ -1,10 +1,10 @@
 {
- "train_lines": 9900,
+ "train_lines": 31900,
  "test_lines": 1500,
  "final_test_lines": 151,
  "dev_lines": 188,
- "temperature": 1.2505690033978747,
- "temperature_seen_wording": 0.9195431776754703,
+ "temperature": 1.037606096362753,
+ "temperature_seen_wording": 0.8609092407407256,
  "models": {
   "keyword rules": {
    "synthetic": {
@@ -25,55 +25,72 @@
   },
   "tf-idf + logistic regression": {
    "synthetic": {
-    "accuracy": 0.992,
-    "macro_f1": 0.9918,
-    "ece": 0.0492
+    "accuracy": 0.9913,
+    "macro_f1": 0.9906,
+    "ece": 0.0401
    },
    "final_test": {
-    "accuracy": 0.8146,
-    "macro_f1": 0.8579,
-    "ece": 0.0663
+    "accuracy": 0.9073,
+    "macro_f1": 0.9267,
+    "ece": 0.0622
    },
    "dev_set": {
-    "accuracy": 0.867,
-    "macro_f1": 0.8872,
-    "ece": 0.0792
+    "accuracy": 0.9521,
+    "macro_f1": 0.9603,
+    "ece": 0.0489
    }
   },
   "fine-tuned MiniLM, uncalibrated": {
    "synthetic": {
-    "accuracy": 0.9893,
-    "macro_f1": 0.9886,
-    "ece": 0.0121
+    "accuracy": 0.9867,
+    "macro_f1": 0.9844,
+    "ece": 0.0169
    },
    "final_test": {
-    "accuracy": 0.8477,
-    "macro_f1": 0.8721,
-    "ece": 0.0955
+    "accuracy": 0.8742,
+    "macro_f1": 0.8899,
+    "ece": 0.0719
    },
    "dev_set": {
-    "accuracy": 0.8351,
-    "macro_f1": 0.8563,
-    "ece": 0.0717
+    "accuracy": 0.9468,
+    "macro_f1": 0.9571,
+    "ece": 0.0346
    }
   },
   "fine-tuned MiniLM, calibrated": {
    "synthetic": {
-    "accuracy": 0.9893,
-    "macro_f1": 0.9886,
-    "ece": 0.0461
+    "accuracy": 0.9867,
+    "macro_f1": 0.9844,
+    "ece": 0.0218
    },
    "final_test": {
-    "accuracy": 0.8477,
-    "macro_f1": 0.8721,
-    "ece": 0.066
+    "accuracy": 0.8742,
+    "macro_f1": 0.8899,
+    "ece": 0.0668
    },
    "dev_set": {
-    "accuracy": 0.8351,
-    "macro_f1": 0.8563,
-    "ece": 0.0423
+    "accuracy": 0.9468,
+    "macro_f1": 0.9571,
+    "ece": 0.0259
+   }
+  },
+  "both combined, used by the app": {
+   "synthetic": {
+    "accuracy": 0.9933,
+    "macro_f1": 0.9952,
+    "ece": 0.024
    },
-   "ms_per_line": 1.03
+   "final_test": {
+    "accuracy": 0.8874,
+    "macro_f1": 0.9104,
+    "ece": 0.0202
+   },
+   "dev_set": {
+    "accuracy": 0.9521,
+    "macro_f1": 0.9616,
+    "ece": 0.0393
+   },
+   "ms_per_line": 1.61
   }
  },
  "active_learning": {

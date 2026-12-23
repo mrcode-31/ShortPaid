@@ -7,7 +7,7 @@ type Fix = { row: number; from: number; to: number; why: string };
 type Extra = { name: string; amount: number };
 type BillCheck = { sum: number; total: number | null; matches: boolean; fixes: Fix[]; suggestions: Fix[][]; category_totals: Extra[]; not_charges: Extra[] };
 type Term = { value: number | boolean | string | null; quote: string };
-type Terms = { terms: Record<string, Term>; sometimes: (Term & { field: string })[]; left_out: string[]; room_by_category: boolean; starts: string | null; ends: string | null; insurer: string | null; model: string };
+type Terms = { terms: Record<string, Term>; sometimes: (Term & { field: string })[]; left_out: string[]; limits: { name: string; value: number; quote: string }[]; room_by_category: boolean; starts: string | null; ends: string | null; insurer: string | null; model: string };
 const blank: Line = { description: "", amount: 0, qty: 1, probs: null, confirmed: false };
 
 const numeric: [keyof Policy, string, string][] = [
@@ -127,6 +127,9 @@ export default function Editor({ start, busy, serverError, onDone, lang }: { sta
           {read && read.starts && <p><strong>Policy period: {day(read.starts)}{read.ends ? ` to ${day(read.ends)}` : ""}</strong></p>}
           {read && read.room_by_category && <p>This policy sets your room by category, not by a rupee limit. If the insurer says your room was above your category, enter that category&apos;s daily rent as the room limit.</p>}
           {read && read.left_out.length > 0 && <p>We skipped the clauses for {read.left_out.join(", ")}, because your certificate does not show them as chosen.</p>}
+          {read && read.limits.length > 0 && <><p><strong>This policy pays only up to a limit for some treatments. Was this stay for one of them?</strong></p>
+            <div className="row" role="group" aria-label="Treatment limits">{read.limits.map((x) => <button key={x.name} className="chip" aria-pressed={policy.sublimit === x.value} onClick={() => setPolicy({ ...policy, sublimit: policy.sublimit === x.value ? null : x.value })}>{x.name}: {rs(x.value)}</button>)}</div>
+            <p className="small">If it was none of these, leave them unselected.</p></>}
           {read && read.sometimes.length > 0 && <><p>We did not fill these in, because they apply only in some cases. Add them below if they apply to you.</p>{read.sometimes.map((t, i) => <p key={i}><strong>{termName[t.field]}: {termValue(t.field, t.value)}</strong><br /><span className="small">“{t.quote}”</span></p>)}</>}
         </div>}
         {read?.ends && meta.admitted && (meta.admitted > read.ends || (read.starts && meta.admitted < read.starts)) && <p className="err">The admission date is outside this policy&apos;s period, so this policy may not cover the stay.</p>}

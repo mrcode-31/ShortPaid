@@ -231,3 +231,86 @@ def test_a_total_for_every_group_however_many(below):
             for name, a in ([("item", a) for a in items] + [("Sum", sum(items))] if below else [("Sum", sum(items))] + [("item", a) for a in items])]
     kept, repeats, _ = layout.fold_totals(rows, [sum(map(sum, groups))])
     assert {r["desc"][:4] for r in kept} == {"item"} and len(repeats) == 12
+
+
+def _put(y, text, x=50):
+    out = []
+    for w in text.split():
+        out.append((w, (x, y, x + 7 * len(w), y + 10)))
+        x += 7 * len(w) + 4
+    return out
+
+
+@pytest.mark.parametrize("text,types", [
+    ("Pharmacy", ["pharmacy"]), ("DRUGS AND DISPOSABLES", ["consumable", "pharmacy"]), ("Operating room charges", ["ot"]), ("Laboratory & Radiology", ["diagnostic"]),
+    ("Intensive care unit", ["icu"]), ("Other charges", ["non_medical"]), ("Consultants", ["professional"]), ("Sunrise Nursing Home", None), ("Diagnosis: fever", None),
+    ("Ward No 4", None), ("Bone cement with drug", None), ("Thank you for choosing us", None)])
+def test_section_headings(text, types):
+    assert layout.heading(text) == types
+
+
+def test_lines_take_the_heading_above_them():
+    ws = _put(100, "Pharmacy") + _put(120, "Zeta 40") + _put(120, "300.00", 850) + _put(140, "Investigations") + _put(160, "Film") + _put(160, "500.00", 850)
+    rows = [{"desc": "Zeta 40", "y": 125}, {"desc": "Film", "y": 165}]
+    layout._sections(ws, rows)
+    assert [r["section"] for r in rows] == [["pharmacy"], ["diagnostic"]]
+
+
+def test_department_column_is_used_and_leaves_the_name():
+    data = [("Drugs", "Zeta 40"), ("Drugs", "Omega syrup"), ("Nursing", "Night care"), ("Consultants", "Dr visit"), ("Investigations", "Film")]
+    ws, rows = [], []
+    for i, (dept, name) in enumerate(data):
+        ws += _put(100 + 20 * i, dept) + _put(100 + 20 * i, name, 250) + _put(100 + 20 * i, "300.00", 850)
+        rows.append({"desc": f"{dept} {name}", "y": 105 + 20 * i})
+    layout._sections(ws, rows)
+    assert [r["desc"] for r in rows] == [n for _, n in data] and [r["section"][0] for r in rows] == ["pharmacy", "pharmacy", "nursing", "professional", "diagnostic"]
+
+
+@pytest.mark.parametrize("below", [True, False])
+def test_category_totals_name_their_section(below):
+    head, items = [_row("Pharmacy total", 300), _row("Nursing", 900)], [[_row("Zeta", 100), _row("Omega", 200)], [_row("Care", 900)]]
+    rows = [r for h, k in zip(head, items) for r in (k + [h] if below else [h] + k)]
+    layout._sections_from_totals(rows, head)
+    assert [k["section"] for g in items for k in g] == [["pharmacy"], ["pharmacy"], ["nursing"]]
+
+
+def test_section_decides_only_when_the_name_is_unclear():
+    from shortpaid.classify import with_section
+    from shortpaid.domain import CATS
+    p = np.full(len(CATS), .001)
+    p[CATS.index("implant")], p[CATS.index("room")] = .7, .25
+    assert CATS[with_section(p, ["room"]).argmax()] == "room"
+    p[CATS.index("implant")], p[CATS.index("room")] = .99, .002
+    assert CATS[with_section(p, ["room"]).argmax()] == "implant"
+
+
+def test_composed_lines_never_repeat_the_test_lines():
+    from shortpaid import compose, synth
+    first = compose.dataset(2000, 3, synth.BRANDS)
+    again = compose.dataset(2000, 3, synth.BRANDS, avoid=[t for t, _ in first[:50]])
+    assert {c for _, c in first} == {c.value for c in compose.Cat} and not {t.lower() for t, _ in first[:50]} & {t.lower() for t, _ in again}
+
+
+def test_group_sums_are_found_when_two_items_cost_the_same():
+    rows = [_row("Bottles", 1800), _row("Cake", 1800), _row("Cot", 3500), _row("Sum of others", 7100), _row("Bed", 900), _row("Sum of bed", 900)]
+    kept, repeats, _ = layout.fold_totals(rows, [8000.0])
+    assert [r["desc"] for r in kept] == ["Bottles", "Cake", "Cot", "Bed"]
+
+
+def test_a_sloping_photo_is_straightened():
+    page = [(x, y) for y in range(100, 1100, 50) for x in (100, 900)]
+    slope = lambda x, y: (.03 - 2e-5 * y) * (x - 600)  # noqa: E731
+    res = [([[x, y + slope(x, y)], [x + 250, y + slope(x + 250, y)], [x + 250, y + 20 + slope(x + 250, y)], [x, y + 20 + slope(x, y)]], "t", 1) for x, y in page]
+    tops = [q[0][1] for q, *_ in layout._straighten(res, 1200)]
+    assert max(abs(a - b) for a, b in zip(tops[::2], tops[1::2])) < 2 < max(abs(a[0][0][1] - b[0][0][1]) for a, b in zip(res[::2], res[1::2]))
+
+
+def test_a_column_of_amounts_votes_together():
+    words, tag = [], []
+    for k in range(6):
+        words += [("70.00", (600, 100 + 20 * k, 650, 110 + 20 * k)), ("70.00", (750, 100 + 20 * k, 800, 110 + 20 * k))]
+        tag += ["RATE", "RATE" if k == 2 else "AMOUNT"]
+    probs = np.zeros((12, len(layout.TAGS)))
+    probs[range(12), [layout.TAGS.index(t) for t in tag]] = 1
+    layout._vote_by_column(words, probs, tag)
+    assert tag == ["RATE", "AMOUNT"] * 6

@@ -114,10 +114,115 @@ def _amount_column(words, amts):
     return keep
 
 
+def _vote_by_column(words, probs, tag):
+    """Numbers printed in one column mean the same thing, so a column decides together whether it holds rates or amounts."""
+    rate, amount = TAGS.index("RATE"), TAGS.index("AMOUNT")
+    left = [i for i, t in enumerate(tag) if t in ("RATE", "AMOUNT") and to_number(words[i][0]) is not None]
+    while left:
+        right = np.array([words[i][1][2] for i in left])
+        best = max(right, key=lambda x: (abs(right - x) < 8).sum())
+        col = [i for i, x in zip(left, right) if abs(x - best) < 8]
+        if len(col) < 4:
+            return
+        name = "AMOUNT" if probs[col, amount].mean() > probs[col, rate].mean() else "RATE"
+        for i in col:
+            tag[i] = name
+        left = [i for i in left if i not in col]
+
+
 def _name(line):
     """The words of a line without its numbers, for a charge whose name the model missed. Better a rough name than a lost charge."""
     words = [w for w in line.split() if not NUM.match(w)]
     return " ".join(words) if re.search(r"[A-Za-z]{3}", " ".join(words)) else ""
+
+
+HEADS = [      # what a bill calls its sections, first match wins
+    ("icu", r"intensive|critical care|\bicu\b|high dependency"),
+    ("non_medical", r"^(?:others?|sundr\w*|misc\w*|non.?medical|non.?payable|administrative|admin|general|other (?:charges|services|items)|convenience|hospitality)\b"),
+    ("nursing", r"\bnurs\w*"),
+    ("implant", r"\bimplant\w*|prosthe\w+"),
+    ("consumable", r"consumable|disposable|surgical (?:stores?|items?|supplies|goods)|material|\bstores\b"),
+    ("pharmacy", r"pharmac|medicine|\bdrugs?\b|medication"),
+    ("diagnostic", r"investigat|laborator|radiolog|imaging|diagnos|patholog|\btests?\b|\blab\b|scans"),
+    ("ot", r"theatre|operati(?:ng|on)|procedure|cath ?lab|\bo\.?t\.?\b"),
+    ("professional", r"professional|consult|doctor|surgeon|physician|specialist"),
+    ("room", r"\brooms?\b|\bbeds?\b|accommodation|\bward\b|boarding|\bstay\b"),
+]
+HEAD_EXTRA = re.compile(r"\b(?:and|the|of|for|other|charges?|fees?|services?|issues?|items?|section|dept|department|unit|bill|expenses?|medical|surgical|s\.?no|total)\b|[^a-z ]", re.I)
+
+
+def heading(text):
+    """The types a section heading names, or None for anything that reads like an item or a sentence."""
+    t = re.sub(r"\s+", " ", re.sub(r"[^a-z. ]", " ", text.lower())).strip()
+    if not t or len(t) > 40 or re.search(r"\d|:|\btotal\b|hospital|clinic|nursing home|institute|centre|\bward no|consultant in|diagnosis$", text, re.I):
+        return None
+    if len(HEAD_EXTRA.sub(" ", t).split()) > 2:
+        return None
+    hits = [c for c, rx in HEADS if re.search(rx, t)]
+    goods = [c for c in hits if c in ("implant", "consumable", "pharmacy")]      # "Pharmacy and consumables" is one section with both
+    return goods if hits and hits[0] in goods else hits[:1] or None
+
+
+def _department_column(words, rows, hgt):
+    """A column that names the department of every row ("Drugs", "Nursing"). Returns {row id: types} and takes those words out of the names."""
+    if len(rows) < 4:
+        return {}
+    cells = [sorted((w for w in words if abs((w[1][1] + w[1][3]) / 2 - r["y"]) < hgt * .5), key=lambda w: w[1][0]) for r in rows]
+    used = np.zeros(1002, bool)              # strips of the page that no row prints in separate the columns
+    for ws in cells:
+        for w in ws:
+            used[max(int(w[1][0]), 0):min(int(np.ceil(w[1][2])), 1000) + 1] = True
+    edges = [x for x in range(1, 1002) if used[x] and not used[x - 1]]
+    for a, b in itertools.pairwise([*edges, 1002]):
+        texts = [" ".join(w[0] for w in ws if a <= w[1][0] < b) for ws in cells]
+        kinds = [heading(t) for t in texts]
+        if sum(map(bool, kinds)) >= .75 * len(rows) and len({k[0] for k in kinds if k}) >= 3 and max(len(t.split()) for t in texts) <= 4:
+            for r, t in zip(rows, texts):
+                name = f" {r['desc']} ".replace(f" {t} ", " ", 1).strip()
+                r["desc"] = name if t and len(name) > 2 else r["desc"]
+            return {id(r): k for r, k in zip(rows, kinds) if k}
+    return {}
+
+
+def _sections(words, rows):
+    """Give each row the type of the section heading it is printed under, or of a department printed on its own line."""
+    if not words:
+        return
+    hgt = float(np.median([w[1][3] - w[1][1] for w in words]))
+    lines = []
+    for w in sorted(words, key=lambda w: w[1][1] + w[1][3]):
+        m = (w[1][1] + w[1][3]) / 2
+        if not lines or m - lines[-1][0] > hgt * .5:
+            lines.append((m, []))
+        lines[-1][1].append(w)
+    first, heads = min((r["y"] for r in rows), default=1e9), []
+    for m, ws in lines:
+        ws = sorted(ws, key=lambda w: w[1][0])
+        if any(NUM.match(w[0]) for w in ws) or any(abs(r["y"] - m) < hgt * .9 for r in rows) or m < first - hgt * 6:
+            continue
+        if kind := heading(" ".join(w[0] for w in ws)):
+            heads.append((m, kind))
+    beside = _department_column(words, rows, hgt)
+    for r in rows:
+        above = [k for m, k in heads if m < r["y"]]
+        r["section"] = beside.get(id(r)) or (above[-1] if above else None)
+
+
+def _sections_from_totals(rows, repeats):
+    """A category total above its items ("Pharmacy 12,400") or below them names their section too."""
+    totals = {id(r) for r in repeats}
+    if not totals or not rows:
+        return
+    if id(rows[0]) not in totals:
+        if id(rows[-1]) not in totals:
+            return
+        rows = rows[::-1]
+    kind = None
+    for r in rows:
+        if id(r) in totals:
+            kind = heading(re.sub(r"\b(?:sub ?-?)?total\b|\bsum\b", " ", r["desc"], flags=re.I))
+        elif not r.get("section"):
+            r["section"] = kind
 
 
 def _multiple(text, amount):
@@ -148,6 +253,7 @@ def rows_from_tags(words, probs):
     mid = [(w[1][1] + w[1][3]) / 2 for w in words]
     heights = [w[1][3] - w[1][1] for w in words]
     hgt = float(np.median(heights)) if heights else 10
+    _vote_by_column(words, probs, tag)
     amts = [i for i, t in enumerate(tag) if t == "AMOUNT" and to_number(words[i][0]) is not None]
     amts = _amount_column(words, amts)
     amts.sort(key=lambda i: mid[i])
@@ -203,7 +309,8 @@ def rows_from_tags(words, probs):
     out, paid = [], []
     for r in rows:
         x = min((w[1] for w in r["desc"]), default=0)
-        r = {**r, "desc": " ".join(w[2] for w in sorted(r["desc"])) or _name(line[id(r)]), "x": x, "line": line[id(r)]}
+        name = re.sub(r"(?<=\w)\s+qty\.?\s*[\d.,]*\s*(?:each|@.*)?$", "", " ".join(w[2] for w in sorted(r["desc"])), flags=re.I)
+        r = {**r, "desc": name or _name(line[id(r)]), "x": x, "line": line[id(r)]}
         if r["amount"] and PAYMENT.search(r["line"]):
             paid.append({"name": r["line"], "amount": r["amount"]})
         elif r["desc"] and r["amount"]:
@@ -243,7 +350,7 @@ def fold_totals(rows, totals):
                 indented = step == 1 and all(rows[k].get("x", 0) > rows[i].get("x", 0) + 5 for k in kids)
                 cand.setdefault(i, (kids, indented))
     whole = sum(amt)
-    named = {i for i in range(len(rows)) if SKIP.search(rows[i]["desc"])}
+    named = {i for i in range(len(rows)) if SKIP.search(rows[i]["desc"]) or re.match(r"sum of\b", rows[i]["desc"], re.I)}
     sure = [i for i, (_, indented) in cand.items() if indented or i in named]
 
     def without(c, t):
@@ -254,7 +361,7 @@ def fold_totals(rows, totals):
         if abs(whole - t) <= 1:
             return rows, [], t
         sets = (itertools.islice(itertools.combinations(order, n), 4000) for n in range(1, min(len(order), 8) + 1))
-        for c in itertools.chain([tuple(sure), _runs(amt), _runs(amt[::-1], True), tuple(order)], *sets):
+        for c in itertools.chain([tuple(sure), tuple(sorted(named)), _runs(amt), _runs(amt[::-1], True), tuple(order)], *sets):
             if abs(whole - sum(amt[i] for i in c) - t) <= 1:
                 return without(c, t)
     return without(sure, totals[0] if totals else None)
@@ -385,6 +492,24 @@ def pdf_words(data: bytes):
 _OCR = None
 
 
+def _straighten(res, width):
+    """Undo tilt and perspective. In a photo the text lines slope, so a name on the left sits level with the wrong amount on the right.
+    The slope of the long text boxes, which may change down the page, says how far to move each box."""
+    lines = []
+    for q, *_ in res:
+        dx = (q[1][0] - q[0][0] + q[2][0] - q[3][0]) / 2
+        if dx > .08 * width:
+            lines.append((sum(p[1] for p in q) / 4, (q[1][1] - q[0][1] + q[2][1] - q[3][1]) / 2 / dx, dx))
+    if len(lines) < 6:
+        return res
+    y, slope, w = map(np.array, zip(*lines))
+    keep = abs(slope - np.median(slope)) < .03
+    if keep.sum() < 6:
+        return res
+    b, a = np.polyfit(y[keep], slope[keep], 1, w=np.sqrt(w[keep])) if np.ptp(y[keep]) > .2 * width else (0.0, np.median(slope[keep]))
+    return [([[p[0], p[1] - (a + b * p[1]) * (p[0] - width / 2)] for p in q], text, score) for q, text, score in res]
+
+
 def ocr_words(img):
     global _OCR
     if _OCR is None:
@@ -393,10 +518,11 @@ def ocr_words(img):
     res, _ = _OCR(img[:, :, ::-1])
     h, w = img.shape[:2]
     out = []
-    for quad, text, _score in res or []:
+    for quad, text, _score in _straighten(res or [], w):
         x0, x1 = min(q[0] for q in quad), max(q[0] for q in quad)
         y0, y1 = min(q[1] for q in quad), max(q[1] for q in quad)
         step, pos = (x1 - x0) / max(len(text), 1), 0
+        text = re.sub(r"(?<!\S)(\d{1,2})(?=[A-Z][a-z]{2})", r"\1 ", text)      # "4Infusion set": the quantity ran into the name
         for t in text.split():        # OCR returns phrases; share the box out by character count
             pos = text.index(t, pos)
             out.append((t, (1000 * (x0 + pos * step) / w, 1000 * y0 / h, 1000 * (x0 + (pos + len(t)) * step) / w, 1000 * y1 / h)))
@@ -422,6 +548,10 @@ def parse_pages(pages, tagger, check=True):
         ws = reading_order(ws)
         if tagger:
             r, p, t = rows_from_tags(ws, tagger(ws))
+            _sections(ws, r)
+            if r and rows and r[0]["section"] is None:      # a section can run over to the next page
+                for x in itertools.takewhile(lambda x: x["section"] is None, r):
+                    x["section"] = rows[-1].get("section")
             totals = [v for v, _ in t] + totals
             marks += [(v, len(rows) + sum(x["y"] < y for x in r)) for v, y in t]
             paid += p
@@ -444,7 +574,9 @@ def parse_pages(pages, tagger, check=True):
                 paid += [name(x) for x in rows[n:]]
                 rows = rows[:n]
                 break
+        printed = rows
         rows, repeats, total = fold_totals(rows, [v for v in totals if v >= top / 2])   # smaller ones are section subtotals
+        _sections_from_totals(printed, repeats)
         repeats = also + repeats
     else:
         repeats, total = [], totals[0] if totals else None

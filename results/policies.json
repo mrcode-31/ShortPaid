@@ -1,10 +1,10 @@
 {
  "policies": 23,
  "rules": 66,
- "rules_found": 65,
- "wrong_rules": 2,
- "policies_perfect": 21,
- "seconds_per_policy": 5.0,
+ "rules_found": 63,
+ "wrong_rules": 4,
+ "policies_perfect": 19,
+ "seconds_per_policy": 7.2,
  "first_look": {
   "policies": 8,
   "rules": 15,

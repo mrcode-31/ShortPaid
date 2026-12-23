@@ -157,7 +157,7 @@ async def read_bill(file: UploadFile = File()):
 
     def work():
         rows, info = layout.read_bill(data, tagger=tagger())
-        lines = [BillLine(description=r["desc"][:200], amount=round(r["amount"], 2), qty=r["qty"]) for r in rows]
+        lines = [BillLine(description=r["desc"][:200], amount=round(r["amount"], 2), qty=r["qty"], section=r.get("section")) for r in rows]
         classifier().label(lines)
         need = []
         for i, m in enumerate(lines):

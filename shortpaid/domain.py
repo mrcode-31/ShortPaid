@@ -38,6 +38,8 @@ class BillLine(BaseModel):
     # Filled by the classifier, or a one-hot vector once the user confirms it.
     probs: dict[Cat, float] | None = None
     confirmed: bool = False
+    # The types named by the bill's own section heading above this line, if it has one.
+    section: list[Cat] | None = None
 
     @model_validator(mode="after")
     def _probs_ok(self):
