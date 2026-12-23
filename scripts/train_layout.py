@@ -10,7 +10,7 @@ from layout_data import training_pages  # noqa: E402
 from shortpaid import billgen as B, layout as L, minilm  # noqa: E402
 
 torch.manual_seed(0); np.random.seed(0)
-BUDGET = float(sys.argv[1]) if len(sys.argv) > 1 else 420
+BUDGET = float(sys.argv[1]) if len(sys.argv) > 1 else 1500
 
 
 class Tagger(torch.nn.Module):

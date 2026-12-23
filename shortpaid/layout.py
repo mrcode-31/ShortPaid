@@ -17,6 +17,7 @@ from .minilm import MODELS, tokenizer
 
 MAXLEN = 400
 NUM = re.compile(r"^(?:rs\.?|₹|inr)?\s*-?\d[\d,]*(?:\.\d+)?/?-?$", re.I)
+DATE = re.compile(r"^\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}$")
 SKIP = re.compile(r"\b(sub ?-?total|total|grand|net payable|advance|deposit|discount|balance|page|bill no|uhid|sum insured|gross bill)\b", re.I)
 
 
@@ -102,7 +103,7 @@ def rows_from_tags(words, probs):
     if rows:
         ys = np.array([r["y"] for r in rows])
         for i, t in enumerate(tag):
-            if t not in ("DESC", "QTY", "RATE"):
+            if t not in ("DESC", "QTY", "RATE") or DATE.match(words[i][0]):
                 continue
             d = mid[i] - ys
             # Wrapped descriptions continue below their amount, so prefer the row at or just above.

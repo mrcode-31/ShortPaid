@@ -6,3 +6,4 @@ web/out
 *.db
 models/qwen*
 models/clause_lora
+models/layoutlmv3*

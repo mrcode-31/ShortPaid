@@ -96,10 +96,16 @@ A frontier model would probably do much better and has not been tested.
 | Bills | Method | Lines found | Lines correct |
 |---|---|---|---|
 | digital, unseen layouts | text heuristic | 90% | 85% |
-| digital, unseen layouts | layout model | 97% | 97% |
+| digital, unseen layouts | layout model | 98% | 98% |
+| digital, unseen layouts | LayoutLMv3 (comparison) | 100% | 100% |
 | digital, familiar layouts | text heuristic | 88% | 83% |
 | digital, familiar layouts | layout model | 99% | 99% |
-| scanned, unseen layouts | layout model | 80% | 87% |
+| digital, familiar layouts | LayoutLMv3 (comparison) | 100% | 100% |
+| scanned, unseen layouts | layout model | 75% | 84% |
+| scanned, unseen layouts | LayoutLMv3 (comparison) | 77% | 77% |
+
+LayoutLMv3 is 125 million parameters against 24 million here, and both trained for 25 minutes on the same bills. It is better on clean PDFs.
+The app keeps the small model because LayoutLMv3's licence does not allow commercial use and it needs PyTorch to run. On scans both are held back by the text recognition step.
 
 **Policy clauses.** Share of clauses where every field was exactly right.
 
@@ -114,17 +120,25 @@ A frontier model would probably do much better and has not been tested.
 The hard clauses are typical policy sentences with traps. A bug found on them was fixed, so the 3B rows on that column are a little optimistic.
 The app uses the last method when a language model is on, shows the quote behind each field, and asks you to confirm it.
 
-**Finding the right rule.** 29 questions with an answer in the corpus. Settings were tuned on these questions, so expect lower numbers on new ones.
+**Finding the right rule.** 12 fresh questions, written before the search was tried on them, and 28 that were used for tuning.
 
-| Search | Right first | Out-of-date or wrong-insurer result in top 3 |
+| Search | Right first, fresh | Right first, tuned | Out-of-date or wrong-insurer result in top 3, tuned |
+|---|---|---|---|
+| keyword only | 83% | 79% | 0% |
+| vector only | 67% | 71% | 0% |
+| hybrid | 83% | 79% | 0% |
+| hybrid + reranker | 92% | 86% | 0% |
+| hybrid + reranker, no date filter | 92% | 86% | 21% |
+
+For questions the library cannot answer, the app should refuse.
+
+| Version | Refused, fresh (4) | Refused, tuned (9) |
 |---|---|---|
-| keyword only | 79% | 0% |
-| vector only | 83% | 0% |
-| hybrid | 90% | 0% |
-| hybrid, no date filter | 86% | 41% |
+| full system | 100% | 89% |
+| without reranker | 100% | 56% |
+| without any check | 0% | 0% |
 
-Answers quote the right source for 90% of these questions and the wrong one for 7%. Of 8 questions the corpus cannot answer,
-it refuses 62%. Without the citation check it refuses 0%.
+These sets are small, so one question moves a fresh score by 8 points.
 
 ## Limits
 

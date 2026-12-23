@@ -34,7 +34,7 @@
     "right_source": 0.917,
     "wrong_source": 0.083,
     "refused_when_unanswerable": 1.0,
-    "seconds": 0.55
+    "seconds": 0.6
    },
    "without reranker": {
     "right_source": 0.833,
@@ -46,7 +46,7 @@
     "right_source": 0.917,
     "wrong_source": 0.083,
     "refused_when_unanswerable": 0.0,
-    "seconds": 0.53
+    "seconds": 0.64
    }
   }
  },
@@ -60,8 +60,8 @@
     "out_of_date_or_wrong_insurer_in_top3": 0.0
    },
    "vector only": {
-    "top1": 0.75,
-    "top3": 0.857,
+    "top1": 0.714,
+    "top3": 0.821,
     "out_of_date_or_wrong_insurer_in_top3": 0.0
    },
    "hybrid": {
@@ -75,7 +75,7 @@
     "out_of_date_or_wrong_insurer_in_top3": 0.0
    },
    "hybrid + reranker, no date filter": {
-    "top1": 0.821,
+    "top1": 0.857,
     "top3": 0.893,
     "out_of_date_or_wrong_insurer_in_top3": 0.214
    }
@@ -85,19 +85,19 @@
     "right_source": 0.857,
     "wrong_source": 0.143,
     "refused_when_unanswerable": 0.889,
-    "seconds": 0.55
+    "seconds": 0.99
    },
    "without reranker": {
     "right_source": 0.786,
     "wrong_source": 0.179,
     "refused_when_unanswerable": 0.556,
-    "seconds": 0.02
+    "seconds": 0.04
    },
    "without any check": {
     "right_source": 0.857,
     "wrong_source": 0.143,
     "refused_when_unanswerable": 0.0,
-    "seconds": 0.6
+    "seconds": 0.56
    }
   }
  }

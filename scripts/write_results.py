@@ -40,6 +40,9 @@ A frontier model would probably do much better and has not been tested.
 
 {table(["Bills", "Method", "Lines found", "Lines correct"], [[k, m, pct(x['line_recall']), pct(x['line_precision'])] for k, v in load('reading.json').items() if 'layouts' in k for m, x in v.items()])}
 
+LayoutLMv3 is 125 million parameters against 24 million here, and both trained for 25 minutes on the same bills. It is better on clean PDFs.
+The app keeps the small model because LayoutLMv3's licence does not allow commercial use and it needs PyTorch to run. On scans both are held back by the text recognition step.
+
 **Policy clauses.** Share of clauses where every field was exactly right.
 
 {table(["Method", *(f"{k} ({n})" for k, n in tests.items())], [[k, *(pct(v[t]) for t in tests)] for k, v in clauses['models'].items()])}

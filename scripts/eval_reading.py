@@ -34,7 +34,7 @@ if (ROOT / "models/layoutlmv3_bill").exists():
     from lmv3 import LayoutLMv3Tagger  # noqa: E402
     methods.append(("LayoutLMv3 (comparison)", LayoutLMv3Tagger()))
 res = {}
-sets = {"digital, unseen layouts": [make(10000 + i) for i in range(N)], "digital, familiar layouts": [make(20000 + i, False) for i in range(N // 2)]}
+sets = {"digital, unseen layouts": [make(30000 + i) for i in range(N)], "digital, familiar layouts": [make(40000 + i, False) for i in range(N // 2)]}
 for name, data in sets.items():
     words = [L.pdf_words(d) for *_, d in data]
     for m, t in methods:
@@ -54,6 +54,11 @@ for bill, total, d in sets["digital, unseen layouts"][:SCANS]:
         pages.append(L.ocr_words(np.clip(a, 0, 255).astype(np.uint8)))
     scans.append((bill, total, pages)); rows, _ = L.parse_pages(pages, tagger, check=False); h = score(rows, bill); hit += h; got += len(rows); want += len(bill)
 res["scanned, unseen layouts"] = {"layout model": {"bills": SCANS, "line_precision": round(hit / got, 4), "line_recall": round(hit / want, 4), "seconds_per_bill": round((time.time() - t0) / SCANS, 1)}}
+for m, t in methods[2:]:
+    hit = got = want = 0
+    for bill, total, pages in scans:
+        rows, _ = L.parse_pages(pages, t, check=False); hit += score(rows, bill); got += len(rows); want += len(bill)
+    res["scanned, unseen layouts"][m] = {"bills": SCANS, "line_precision": round(hit / got, 4), "line_recall": round(hit / want, 4)}
 print("scans", res["scanned, unseen layouts"], flush=True)
 # Arithmetic check: damage one or two digits per bill, as OCR would, and see whether the total repairs them.
 g = random.Random(4); out = {"repaired": 0, "left_flagged": 0, "wrong_repair": 0, "bills": 0}
