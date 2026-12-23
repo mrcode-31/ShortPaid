@@ -168,5 +168,56 @@
    72,
    72
   ]
+ },
+ "Fourth set, by the version before the clause reader": {
+  "claims": 24,
+  "upload_only": 4,
+  "lines_and_rules_corrected": 17,
+  "types_corrected_too": 24,
+  "bills_read_perfectly": 10,
+  "correct_claims": 8,
+  "wrongly_flagged": 6,
+  "line_types_right": [
+   295,
+   315
+  ],
+  "policy_rules_right": [
+   55,
+   72
+  ]
+ },
+ "Fourth set, first run (the fair score)": {
+  "claims": 24,
+  "upload_only": 5,
+  "lines_and_rules_corrected": 17,
+  "types_corrected_too": 24,
+  "bills_read_perfectly": 10,
+  "correct_claims": 8,
+  "wrongly_flagged": 5,
+  "line_types_right": [
+   295,
+   315
+  ],
+  "policy_rules_right": [
+   62,
+   72
+  ]
+ },
+ "Fourth set, after the fixes it led to": {
+  "claims": 24,
+  "upload_only": 15,
+  "lines_and_rules_corrected": 17,
+  "types_corrected_too": 24,
+  "bills_read_perfectly": 24,
+  "correct_claims": 8,
+  "wrongly_flagged": 2,
+  "line_types_right": [
+   295,
+   315
+  ],
+  "policy_rules_right": [
+   70,
+   72
+  ]
  }
 }

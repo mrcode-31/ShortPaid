@@ -26,11 +26,13 @@ UNITS = r"(?:days?|nights?|units?|nos?\.?|hours?|hrs?|visits?|sessions?|shifts?|
 TIMES = re.compile(rf"\b(\d{{1,4}}(?:\.\d+)?)\s*(?:{UNITS}\s*(?:x|×|@|at|of|\*)|x|×|@|\*)\s*{RATE}", re.I)          # "5 days at ₹4,400", "5 x 4400"
 EACH = re.compile(rf"{RATE}\s*(?:/-)?\s*(?:x|×|\*|per \w+(?:,| for| x)?|/ ?\w+ (?:x|×|for))\s*(\d{{1,4}}(?:\.\d+)?)\b", re.I)      # "₹4,400 x 5 days", "₹4,400 per day for 5 days"
 STAY = re.compile(r"(?:^|[(,;:|·]\s*|\bto\b.*\s)(\d{1,2})\s*(?:days?|nights?)\b\)?\.?$", re.I)                 # "12 Mar to 16 Mar, 4 days"
+TOTAL_ITEM = re.compile(r"\btotal\s+(?:leu[ck]oc\w*|protein|bilirubin|cholesterol|w\.?b\.?c|r\.?b\.?c|(?:platelet |cell )?count|iron|ig[aegm]\b|t[34]\b|psa|hip|knee|body|parenteral|thyro\w*|lymph\w*|thyroidectomy|abdominal|laparoscop\w*|calcium|testosterone)", re.I)      # tests and operations with "total" in their name
 SKIP = re.compile(r"\b(sub ?-?total|total|grand|net payable|advance|deposit|discount|balance|page|bill no|uhid|sum insured|gross bill)\b", re.I)
 
 
 def to_number(t):
     t = re.sub(r"[^\d.]", "", t.replace("/-", ""))
+    t = re.sub(r"(?<=[1-9])((?:\d*\.\d{2,3})*)\.(\d{3})$", lambda m: m[1].replace(".", "") + m[2], t)      # "6.000": a comma read as a point
     if t.count(".") > 1:
         t = t.replace(".", "", t.count(".") - 1)
     try:
@@ -112,6 +114,96 @@ def _amount_column(words, amts):
     if sum(decimals) >= .7 * len(keep):      # a bill printed with paise does not switch to a bare "2"
         keep = [i for i, d in zip(keep, decimals) if d or to_number(words[i][0]) >= 100]
     return keep
+
+
+def _lines(words):
+    """Word numbers of each visual line, top to bottom, left to right."""
+    out = []
+    hgt = float(np.median([w[1][3] - w[1][1] for w in words])) if words else 10
+    for i in sorted(range(len(words)), key=lambda i: words[i][1][1] + words[i][1][3]):
+        m = (words[i][1][1] + words[i][1][3]) / 2
+        if not out or m - out[-1][0] > hgt * .5:
+            out.append((m, []))
+        out[-1][1].append(i)
+    return [sorted(ii, key=lambda i: words[i][1][0]) for _, ii in out]
+
+
+def _columns_by_arithmetic(words, tag):
+    """Which column holds the charge is a matter of arithmetic, not of order: it is quantity times rate on every row,
+    and a running balance grows by it. Retags the numbers of those rows and returns True, or changes nothing."""
+    rows = []
+    for ii in _lines(words):
+        got = [(i, to_number(words[i][0])) for i in ii if NUM.match(words[i][0])]
+        if len(got) >= 2:
+            rows.append([(i, v) for i, v in got if v is not None])
+    right = lambda i: words[i][1][2]  # noqa: E731
+    product, balance, before = [], [], None      # (row, quantity, rate, charge) and (row, charge, balance)
+    for n, r in enumerate(rows):
+        hits = [(q, p, a) for q, x in r for p, y in r for a, z in r if len({q, p, a}) == 3 and 1 < x <= 400 and y > 1 and x == int(x) and abs(x * y - z) <= .05]
+        product += [(n, *h) for h in hits]
+        if before:
+            hits = [(a, b) for a, x in r for b, z in r for b0, z0 in before if a != b and abs(right(b) - right(b0)) < 25 and right(b) > right(a) and z0 > 0 and abs(z0 + x - z) <= .05]
+            if hits:
+                balance.append((n, *hits[-1]))
+        before = r
+
+    def column(found):                           # where most of them stand
+        x = np.array([right(i) for i in found])
+        at = max(x, key=lambda v: (abs(x - v) < 25).sum())
+        return float(np.median(x[abs(x - at) < 25])), int((abs(x - at) < 25).sum())
+    where = tail = None
+    if len({n for n, *_ in product}) >= 3:
+        x, _ = column([a for *_, a in product])
+        product = [h for h in product if abs(right(h[3]) - x) < 25] if len({h[0] for h in product if abs(right(h[3]) - x) < 25}) >= max(3, .7 * len({n for n, *_ in product})) else []
+    else:
+        product = []
+    if product:
+        where = x
+        q, _ = column([h[1] for h in product])       # 12 x 16 could be read either way round, so the column decides
+        product.sort(key=lambda h: -abs(right(h[1]) - q))
+    if len(balance) >= 4:
+        x, n = column([b for *_, b in balance])
+        if n >= max(4, .5 * len(rows) - 1):
+            tail = x
+            c, m = column([a for _, a, _ in balance])
+            where = c if where is None and m >= .7 * n else where
+    if where is None or tail is not None and abs(where - tail) < 25:
+        return False
+    where = _after_discount_and_tax(rows, right, where, tail)
+    usual = np.median([len(r) for r in rows])
+    sure = {n: (q, p) for n, q, p, _ in product}
+    for n, r in enumerate(rows):
+        near = min(r, key=lambda z: abs(right(z[0]) - where), default=None)
+        if near is None or abs(right(near[0]) - where) > 25:
+            continue
+        if n not in sure and tag[near[0]] == "TOTAL" and len(r) < usual or not any(re.search(r"[A-Za-z]{2}", words[i][0]) for i in range(len(words)) if abs(words[i][1][1] - words[near[0]][1][1]) < 12):
+            continue
+        for i, _ in r:
+            if n in sure and i in sure[n] or i == near[0]:
+                tag[i] = "AMOUNT" if i == near[0] else "QTY" if i == sure[n][0] else "RATE"
+            elif tag[i] == "AMOUNT":
+                tag[i] = "O" if tail is not None and abs(right(i) - tail) < 25 else "RATE"
+    return True
+
+
+def _after_discount_and_tax(rows, right, where, tail):
+    """Quantity times rate can be followed by a discount or a tax and then the charge. Returns where the charge stands."""
+    at = lambda r, x: next((v for i, v in r if abs(right(i) - x) < 12), None)  # noqa: E731
+    lines = [r for r in rows if at(r, where) is not None]
+    spots, later = [], sorted(right(i) for r in lines for i, _ in r if right(i) > where + 12 and (tail is None or abs(right(i) - tail) > 25))
+    for x in later:
+        if not spots or x - spots[-1][-1] > 12:
+            spots.append([])
+        spots[-1].append(x)
+    spots = [float(np.median(x)) for x in spots if len(x) >= 3]
+    for net in reversed(spots):
+        between = [x for x in spots if x < net]
+        for some in (c for n in (1, 2, 3) for c in itertools.combinations(between, n)):
+            for sign in itertools.product((-1, 1), repeat=len(some)):
+                ok = [abs(at(r, where) + sum(s * (at(r, x) or 0) for s, x in zip(sign, some)) - at(r, net)) <= .06 for r in lines if at(r, net) is not None]
+                if len(ok) >= .8 * len(lines) and sum(ok) >= .8 * len(ok):
+                    return net
+    return where
 
 
 def _vote_by_column(words, probs, tag):
@@ -253,7 +345,11 @@ def rows_from_tags(words, probs):
     mid = [(w[1][1] + w[1][3]) / 2 for w in words]
     heights = [w[1][3] - w[1][1] for w in words]
     hgt = float(np.median(heights)) if heights else 10
-    _vote_by_column(words, probs, tag)
+    if not _columns_by_arithmetic(words, tag):
+        _vote_by_column(words, probs, tag)
+    for i, t in enumerate(tag):
+        if t == "TOTAL" and NUM.match(words[i][0]) and TOTAL_ITEM.search(" ".join(words[k][0] for k in range(len(words)) if abs(mid[k] - mid[i]) < hgt * .5)):
+            tag[i] = "AMOUNT"
     amts = [i for i, t in enumerate(tag) if t == "AMOUNT" and to_number(words[i][0]) is not None]
     amts = _amount_column(words, amts)
     amts.sort(key=lambda i: mid[i])
@@ -319,7 +415,8 @@ def rows_from_tags(words, probs):
     seen = {v for _, v, _ in tot}
     for i, w in enumerate(words):            # other lines that say "total" are second choices
         v = to_number(w[0]) if NUM.match(w[0]) else None
-        if v and v >= 100 and v not in seen and TOTAL_LINE.search(" ".join(words[k][0] for k in range(len(words)) if abs(mid[k] - mid[i]) < hgt * .5)):
+        beside = " ".join(words[k][0] for k in range(len(words)) if abs(mid[k] - mid[i]) < hgt * .5) if v and v >= 100 and v not in seen else ""
+        if TOTAL_LINE.search(beside) and not TOTAL_ITEM.search(beside):
             tot.append((0.0, v, mid[i]))
     return out, paid, [(v, y) for _, v, y in sorted(tot, key=lambda t: -t[0])]
 
@@ -374,7 +471,7 @@ def fold_totals(rows, totals):
                 indented = step == 1 and all(rows[k].get("x", 0) > rows[i].get("x", 0) + 5 for k in kids)
                 cand.setdefault(i, (kids, indented))
     whole = sum(amt)
-    named = {i for i in range(len(rows)) if SKIP.search(rows[i]["desc"]) or re.match(r"sum of\b", rows[i]["desc"], re.I)}
+    named = {i for i in range(len(rows)) if SKIP.search(TOTAL_ITEM.sub(" ", rows[i]["desc"])) or re.match(r"sum of\b", rows[i]["desc"], re.I)}
     sure = [i for i, (_, indented) in cand.items() if indented or i in named]
 
     def without(c, t):
@@ -499,6 +596,21 @@ def reconcile(rows, total):
     return rows, info
 
 
+GLUED = re.compile(r"(?<=\d)\s*([x×*=@])\s*(?=\d)", re.I)      # "3x8,800=26,400" is three numbers
+
+
+def _split_sums(ws):
+    """Give each number of a sum printed without spaces its own box."""
+    out = []
+    for t, (x0, y0, x1, y1) in ws:
+        parts = GLUED.sub(r" \1 ", t).split() if GLUED.search(t) else [t]
+        step, at = (x1 - x0) / max(sum(map(len, parts)), 1), x0
+        for q in parts:
+            out.append((q, (at, y0, at + step * len(q), y1)))
+            at += step * len(q)
+    return out
+
+
 def pdf_words(data: bytes):
     """[page words]. Falls back to OCR for pages without a text layer."""
     import pdfplumber
@@ -509,7 +621,7 @@ def pdf_words(data: bytes):
         for p in pdf.pages:
             ws = [(w["text"], (1000 * w["x0"] / p.width, 1000 * w["top"] / p.height, 1000 * w["x1"] / p.width, 1000 * w["bottom"] / p.height))
                   for w in p.extract_words(x_tolerance=1.5)]
-            pages.append(ws if len(ws) >= 8 else ocr_words(np.array(p.to_image(resolution=200).original.convert("RGB"))))
+            pages.append(_split_sums(ws) if len(ws) >= 8 else ocr_words(np.array(p.to_image(resolution=200).original.convert("RGB"))))
     return pages
 
 
@@ -551,7 +663,7 @@ def ocr_words(img):
             pos = text.index(t, pos)
             out.append((t, (1000 * (x0 + pos * step) / w, 1000 * y0 / h, 1000 * (x0 + (pos + len(t)) * step) / w, 1000 * y1 / h)))
             pos += len(t)
-    return out
+    return _split_sums(out)
 
 
 def read_bill(data: bytes, filename="", tagger=None, check=True):

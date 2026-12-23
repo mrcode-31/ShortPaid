@@ -11,7 +11,7 @@ import re
 from collections import Counter
 from datetime import date, datetime
 
-from . import clauses, llm as llms
+from . import clausemodel, clauses, llm as llms
 
 INSURERS = {
     "Niva Bupa": r"niva bupa|max bupa", "Star Health": r"star health", "Care Health": r"care health|religare health", "HDFC ERGO": r"hdfc ergo", "ICICI Lombard": r"icici lombard",
@@ -63,8 +63,9 @@ def certificate(text: str) -> dict:
         kind = (first or "").strip().lower()
         if 50_000 <= v <= 1e8 and kind not in ("accident", "accidental", "death", "bonus", "previous", "booster"):
             sums.append((kind == "base", v, re.sub(r"\s+", " ", m[0][len(first or ""):] if kind != "base" else m[0]).strip()))
+    front = text if len(text) < 60_000 else text[:15_000]            # a long wording has example dates further on
     for name, rx in (("starts", rf"{STARTS}[^\n\d]{{0,40}}{DAY}"), ("ends", rf"(?:{ENDS}|{PERIOD}[^\n]{{0,60}}?(?:\bto\b|\buntil\b|\btill\b|[-–]))[^\n\d]{{0,30}}{DAY}")):
-        m = re.search(rx, text, re.I)
+        m = re.search(rx, front, re.I)
         if m and _day(m[1]):
             out[name] = _day(m[1])
     if "starts" not in out:                                          # whatever the labels say, two dates a year apart on the first page are the period
@@ -125,8 +126,8 @@ def _sections(lines):
     yield num, title, optional, body
 
 
-def passages(text: str, options: dict, size=900, most=80):
-    """The clauses worth reading, strongest first, and the options whose clauses were left out."""
+def _items(text, options):
+    """The document as list items and paragraphs, without options that were not taken, and the names of those left out."""
     lines = [re.sub(r"\s+", " ", x).strip() for x in text.splitlines()]
     often = {x for x, n in Counter(lines).items() if x and n >= 5}   # running headers and footers cut clauses in two
     lines = [x for x in lines if x not in often]
@@ -148,6 +149,12 @@ def passages(text: str, options: dict, size=900, most=80):
             if x:
                 cur.append(x)
         items.append(" ".join(cur))
+    return items, list(left.values())
+
+
+def passages(text: str, options: dict, size=900, most=80):
+    """The clauses worth reading, strongest first, and the options whose clauses were left out."""
+    items, left = _items(text, options)
     keep = []
     for p in items:
         if len(p) < 20 or not CUE.search(p) or re.match(r"^[\d.\s]*[\w\-/() ]{3,60}\bmeans\b", p) and not re.search(r"associated? medical", p, re.I):
@@ -157,7 +164,7 @@ def passages(text: str, options: dict, size=900, most=80):
             keep.append(p[:cut].strip())
             p = p[cut:].strip()
     keep = [p for p in dict.fromkeys(keep) if CUE.search(p)]
-    return sorted(keep, key=lambda p: not re.search(STRONG, p, re.I))[:most], list(left.values())
+    return sorted(keep, key=lambda p: not re.search(STRONG, p, re.I))[:most], left
 
 
 def _sentence(quote, passage):
@@ -179,7 +186,7 @@ def only_sometimes(field, quote, passage, whole_document, plans=False):
                     or plans and len(re.findall(r"\d\s*%|rs\.?\s*\d", passage, re.I)) > 1)
     if field not in ("copay_pct", "deductible"):
         return False
-    return bool(SPECIAL.search(s) or re.search(r"\bif\b|in case|\bwhere\b|\bwhen\b", s, re.I) and not re.search(r"(each|every|all|any)\b[^.]{0,30}\bclaims?", s, re.I))
+    return bool(SPECIAL.search(s) or field == "copay_pct" and re.search(r"not exceed|up ?to \d", s, re.I) or re.search(r"\bif\b|in case|\bwhere\b|\bwhen\b", s, re.I) and not re.search(r"(each|every|all|any)\b[^.]{0,30}\bclaims?", s, re.I))
 
 
 def _associated(text):
@@ -245,7 +252,98 @@ def treatment_limits(text):
     return list(out.values())[:12]
 
 
-def read(text: str, model=None) -> dict:
+def second_reading(terms, sometimes, limits, text, options, certain, reader, plans=False):
+    """Check and complete what the patterns found with the trained clause reader. It works on wording the patterns have never met.
+
+    A number the reader is sure means something else, or holds only for some people, is not filled in. A rule the
+    patterns missed is added when the reader is sure and the document gives one answer."""
+    seen = clausemodel.read("\n".join(_items(text, options)[0]), reader)
+    by_field: dict = {}
+    short = len(text) < clausemodel.SHORT
+    for n in seen["numbers"]:
+        if n["field"] and clausemodel.plausible(n["field"], n["value"]):
+            by_field.setdefault(n["field"], []).append(n)
+    for base in ("room_cap", "icu_cap"):                             # "1% or at most Rs. 7,500" is one rule, so what limits one half limits the other
+        pair = by_field.get(base, []) + by_field.get(base + "_pct", [])
+        for n in pair:
+            if only_sometimes(base, n["quote"], n["text"], len(text) > 6000, plans) or any(m["some"] > .5 and abs(m["at"] - n["at"]) < 120 for m in pair):
+                n["some"] = max(n["some"], .9)
+            before, after = n["text"].split("[ ", 1)[0], n["text"].split(" ]", 1)[-1]
+            if not n["pct"] and re.search(r"\d\s*$", before) and n["text"].split("[ ", 1)[1][:1].isdigit() or re.match(r"\s*\d[\d,]{2,}(?!\s*%)", after):
+                n["some"] = .9                                       # a column for each sum insured
+    rents = [n for f in ("room_cap", "room_cap_pct", "icu_cap", "icu_cap_pct") for n in by_field.get(f, [])]
+    for n in [n for n in rents if n["some"] <= .5]:                  # a room limit for one plan is followed by the ICU limit of the same plan
+        if any(m["some"] > .5 and m["field"][:4] != n["field"][:4] and 0 < n["at"] - m["at"] < 320 for m in rents):
+            n["some"] = .95
+    for n in by_field.get("copay_pct", []):
+        if re.match(r"[^.%]{0,40}\b(?:nil|not applicable)\b", n["text"].split(" ]", 1)[-1], re.I):      # a table with a column for each plan
+            n["some"] = .95
+        if re.search(r"(?:not exceed|up ?to|maximum(?: of)?)\s*$", n["text"].split("[ ", 1)[0], re.I):                      # the most it could be, not what it is
+            n["some"] = .95
+        if re.search(r"^[^.]{0,60}\bsuch claims?\b|^[^.]{0,60}\bunder th(?:is|e) (?:benefit|cover|section|extension)", n["text"].split(" ]", 1)[-1], re.I):
+            n["some"] = .95
+        if re.search(r"\b(?:under|for) (?:this |the )?[^.]{0,45}\b(?:benefit|cover|section|extension)\b[^.]{0,40}$", n["text"].split("[ ", 1)[0], re.I):
+            n["some"] = .95
+    for n in by_field.get("deductible", []):
+        if re.search(r"illustrat|example|scenario|\bcase \d|perils?\b|\bproperty\b", n["text"], re.I):
+            n["some"] = .95
+    for f in clausemodel.FIELD.values():
+        t = terms.get(f)
+        if not t or f in certain or not t.get("value"):
+            continue
+        about = [n for n in seen["numbers"] if n["value"] == t["value"] and n["pct"] == f.endswith("_pct") and _overlap(n["quote"], t["quote"])]
+        same = [n for n in about if n["field"] == f]
+        if t["value"] and not clausemodel.plausible(f, t["value"]) or about and not same and sum(n["sure"] for n in about) > .9 * len(about):
+            sometimes.append({"field": f, "value": t["value"], "quote": t["quote"][:400]})
+            del terms[f]
+        elif same and all(n["some"] > .5 for n in same) and max(n["some"] for n in same) > DOUBT:
+            sometimes.append({"field": f, "value": t["value"], "quote": same[0]["quote"][:400]})
+            del terms[f]
+    for f, found in by_field.items():
+        sure = [n for n in found if n["sure"] > SURE and n["some"] < 1 - SURE]
+        if short and not sure and f not in terms:
+            sure = [n for n in found if n["sure"] > LIKELY and n["some"] < LIKELY]
+        if f in terms or f in certain or any(n["some"] > .5 for n in found) and f == "copay_pct" and not sure:
+            continue
+        values = {n["value"] for n in sure}
+        other = by_field.get(f.removesuffix("_pct") if f.endswith("_pct") else f + "_pct", [])
+        if len(values) == 1 and len({n["value"] for n in other if n["sure"] > SURE}) < 2:
+            best = max(sure, key=lambda n: n["sure"])
+            terms[f] = {"value": best["value"], "quote": best["quote"][:400], **({} if best["sure"] > SURE else {"check": True})}
+            sometimes[:] = [x for x in sometimes if not (x["field"] == f and x["value"] == best["value"])]
+    known = {x["value"] for x in limits} | {x["value"] for x in sometimes}
+    for f, found in by_field.items():
+        for n in found:
+            if n["sure"] > SURE and n["some"] > .5 and n["value"] not in known and f not in certain:
+                sometimes.append({"field": f, "value": n["value"], "quote": n["quote"][:400]})
+                known.add(n["value"])
+    for n in seen["numbers"]:
+        if n["kind"] == "treatment" and not n["pct"] and n["sure"] > SURE and 1000 <= n["value"] <= 5_000_000:
+            before = n["text"][:n["text"].index("[ ")]
+            name = _treatment_name(before[-120:])
+            if name and not any(x["value"] == n["value"] and name.split()[0].lower() in x["quote"].lower() or x["name"].lower() == name.lower() for x in limits):
+                limits.append({"name": name, "value": n["value"], "quote": n["quote"][:300]})
+    return max(seen["room"], key=lambda x: x["sure"], default=None)
+
+
+SURE, DOUBT, LIKELY = .85, .93, .6      # a likely rule from a short policy is filled in too, and the page asks for a closer look
+KINDS_OF_CARE = r"surgery|replacement|repair|delivery|removal|treatment|therapy|disorders?|illness"
+
+
+def _treatment_name(before):
+    """The treatment named last before an amount, in two or three words: 'Knee replacement', 'Normal delivery'."""
+    m = next((m for m in reversed(list(re.finditer(rf"(?:\b(?:normal|caesarean|total|open|laser|robotic|mental|bypass|heart|kidney|gall bladder|hip|spinal) )?[a-z-]*(?:{TREATMENT.pattern})[a-z]*(?: (?:{KINDS_OF_CARE}))?", before, re.I)))
+              if not re.fullmatch(r"\W*(?:eyes?|ear|joints?|heart|disc)\W*", m[0], re.I)), None)
+    return m and re.sub(r"\b(\w+) \1\b", r"\1", m[0].strip(" -"), flags=re.I).capitalize()
+
+
+def _overlap(a, b):
+    """Two quotes of the same clause share most of their words."""
+    a, b = (set(re.findall(r"\w+", x.lower())) for x in (a, b))
+    return len(a & b) >= .5 * min(len(a), len(b))
+
+
+def read(text: str, model=None, reader="installed") -> dict:
     cert = certificate(text)
     todo, left_out = passages(text, cert["options"])
     whole = len(text) > 6000
@@ -277,11 +375,22 @@ def read(text: str, model=None) -> dict:
         terms["room_scope"]["value"] = "associated"
     if scope := room_scope(todo or [text[:900]], text):               # reads more wordings than the clause patterns
         terms["room_scope"] = scope
+    by_treatment = treatment_limits(text)
+    reader = clausemodel.load() if reader == "installed" else reader
+    if reader:
+        rule = second_reading(terms, sometimes, by_treatment, text, cert["options"], cert["terms"], reader, plans)
+        if len(text) < clausemodel.SHORT and not any(terms.get(k, {}).get("value") for k in ("room_cap", "room_cap_pct")):
+            rule = None                                              # no room limit to exceed
+        if rule and rule["sure"] > SURE and ("room_scope" not in terms or rule["sure"] > .95 and rule["value"] == "associated" and re.search(r"associated? medical", rule["quote"], re.I)
+                                             and terms["room_scope"]["value"] == "all"):
+            terms["room_scope"] = {"value": rule["value"], "quote": rule["quote"][:400]}
+        elif rule and rule["sure"] > LIKELY and "room_scope" not in terms and len(text) < clausemodel.SHORT:
+            terms["room_scope"] = {"value": rule["value"], "quote": rule["quote"][:400], "check": True}
     limits = [terms[k] for k in ("room_cap", "room_cap_pct") if terms.get(k, {}).get("value")]
-    if limits and re.search(r"nursing (?:expense|charge|care)", limits[0]["quote"], re.I):
+    if limits and re.search(r"nursing (?:expense|charge|care)|\b(?:bed|board\w*|food|room)\b[^.]{0,30}(?:,|\band|\bincluding|\binclusive of) nursing\b(?! home)", limits[0]["quote"], re.I):
         terms["cap_includes_nursing"] = {"value": True, "quote": limits[0]["quote"]}
     same = {t["value"] for k, t in terms.items() if k in ("room_cap", "icu_cap")}
-    sometimes = [x for x in sometimes if x["value"] not in same]     # the word "sub-limit" beside a room limit
+    sometimes = [x for x in sometimes if x["value"] not in same and x["value"] != terms.get(x["field"], {}).get("value")]     # the word "sub-limit" beside a room limit
     capped = any(terms.get(k, {}).get("value") for k in ("room_cap", "room_cap_pct"))
     return {"terms": terms, "sometimes": sometimes[:6], "left_out": left_out, "room_by_category": "room_scope" in terms and not capped,
-            "starts": cert.get("starts"), "ends": cert.get("ends"), "insurer": cert.get("insurer"), "passages": len(todo), "limits": treatment_limits(text), "model": used or "patterns"}
+            "starts": cert.get("starts"), "ends": cert.get("ends"), "insurer": cert.get("insurer"), "passages": len(todo), "limits": by_treatment[:12], "model": used or ("patterns and clause reader" if reader else "patterns")}

@@ -38,11 +38,11 @@ uvicorn shortpaid.api:app --port 8000   # SQLite unless DATABASE_URL is set
 ```
 
 The trained models are in `models/`. To rebuild them: `pip install -r requirements-train.txt`, `python scripts/get_encoder.py`,
-then `scripts/train_classifier.py` and `scripts/train_layout.py`.
+then `scripts/train_classifier.py`, `scripts/train_layout.py` and `scripts/train_clauses.py final`.
 
 ### Language model (optional)
 
-Everything above works without one. Clause reading then uses hand-written patterns, and answers are quoted directly from the sources.
+Everything above works without one. A pasted clause is then read with hand-written patterns, a whole policy with those patterns and the trained clause reader, and answers are quoted directly from the sources.
 
 | `SHORTPAID_LLM` | What it uses |
 |---|---|
@@ -58,7 +58,7 @@ Names, phone numbers, emails and ID numbers are masked before text goes to a mod
 
 ## Results
 
-**Whole claims, from upload to answer.** Three sets of 24 invented claims with invented policies and hand-written bills in 18 designs, some scanned or photographed. None of the item names are in the training lists.
+**Whole claims, from upload to answer.** Four sets of 24 invented claims with invented policies and hand-written bills in 22 designs, some scanned or photographed. Almost none of the item names are in the training lists (25 of 315 in the fourth set are).
 A claim is right when the verdict is right and any amount is within 2% or ₹100. "Upload only" accepts whatever the app read, without the check it asks for.
 
 | Set | Upload only | Bill lines and policy rules corrected | Line types corrected too | Bills read perfectly |
@@ -73,9 +73,14 @@ A claim is right when the verdict is right and any amount is within 2% or ₹100
 | Third set, by the version before that work | 7 of 24 | 15 of 24 | 24 of 24 | 20 of 24 |
 | Third set, first run (the fair score) | 7 of 24 | 22 of 24 | 24 of 24 | 20 of 24 |
 | Third set, after the fixes it led to | 21 of 24 | 22 of 24 | 24 of 24 | 24 of 24 |
+| Fourth set, by the version before the clause reader | 4 of 24 | 17 of 24 | 24 of 24 | 10 of 24 |
+| Fourth set, first run (the fair score) | 5 of 24 | 17 of 24 | 24 of 24 | 10 of 24 |
+| Fourth set, after the fixes it led to | 15 of 24 | 17 of 24 | 24 of 24 | 24 of 24 |
 
 Only a first run is a fair score, because each set was then used to find bugs. The scores after the fixes show the bugs are gone, not how the app will do on the next policy.
-Policy wording is the weak point: on the third set's first run only 3 of 8 new policies were read without a mistake. Check the policy rules the page shows before relying on a result.
+The fourth set was made to be hard: every clause and bill design is new. Its first run read 62 of 72 policy rules (the version before the clause reader read 55) but misread half of the bills, mostly by taking a running balance or a rate for the charge.
+The app now finds the charge column by arithmetic: quantity times rate, less any discount or plus any tax. On 600 more invented tables with columns in many orders it read all but one without a mistake.
+Unfamiliar layouts and wording are still the weak point. Check the bill lines and the policy rules the page shows before relying on a result.
 
 **Finding wrong deductions.** 200 generated claims, 111 with a planted error and 89 settled correctly.
 "Unfamiliar item names" uses wording the classifier never saw, and is the better guide to real use.
@@ -123,7 +128,7 @@ A frontier model would probably do much better and has not been tested.
 | digital, unseen layouts | layout model | 98.9% | 98.9% |
 | digital, unseen layouts | LayoutLMv3 (comparison) | 100.0% | 100.0% |
 | digital, familiar layouts | text heuristic | 88.4% | 84.2% |
-| digital, familiar layouts | layout model | 99.9% | 100.0% |
+| digital, familiar layouts | layout model | 100.0% | 100.0% |
 | digital, familiar layouts | LayoutLMv3 (comparison) | 100.0% | 100.0% |
 | digital, category totals, unseen layouts | text heuristic | 90.3% | 59.5% |
 | digital, category totals, unseen layouts | layout model | 99.1% | 99.2% |
@@ -160,6 +165,18 @@ The app uses the last method when a language model is on, shows the quote behind
 | All 23, after fixing what they showed | 66 of 66 | 1 |
 
 The first row is the fair estimate for a policy it has not seen. The earlier version also failed with an error on two of the eight.
+
+**Policies kept aside.** 16 more published wordings were never used for training or fixing before this score. Most leave their limits to a schedule, so filling in nothing is usually the right answer.
+
+| Version | Rules found | Wrong rules filled in | Wordings with no mistake |
+|---|---|---|---|
+| Patterns only | 9 of 10 | 10 | 10 of 16 |
+| With the trained clause reader, first look | 9 of 10 | 8 | 10 of 16 |
+| After fixing what it showed | 10 of 10 | 3 | 14 of 16 |
+
+The first look is the fair score, and the gain there is small.
+The clause reader learned from 339 numbers and 80 room rules labelled by hand in 119 other published policies, plus invented wording.
+On insurers left out of its training it gave the right meaning to 85% of the 132 hardest numbers, and knew whether a rule holds only for some people in 90% of 76.
 
 **Facts for comparing policies.** 104 facts (waiting periods, benefits, bonus, deadlines) in 4 published wordings, written down by hand before the reader was run on them (`scripts/eval_aspects.py`).
 
@@ -208,12 +225,13 @@ These sets are small, so one question moves a fresh score by 8 points.
 | `shortpaid/classify.py`, `layout.py` | The trained models for sorting and reading bill lines |
 | `shortpaid/compose.py` | Builds varied bill wording for training |
 | `shortpaid/policydoc.py`, `clauses.py` | Reading a whole policy: the certificate first, then the clauses it switches on |
+| `shortpaid/clausemodel.py` | The trained model that says what each number in a policy means and who it applies to |
 | `shortpaid/aspects.py`, `compare.py`, `report.py` | Facts from a policy PDF, the comparison and its PDF |
 | `shortpaid/port.py`, `search.py` | The switching planner, one question asked of several policies |
 | `shortpaid/rag.py`, `llm.py` | Search with citations, model adapters |
 | `shortpaid/api.py`, `web/` | FastAPI service and Next.js app |
 | `scripts/` | Data generation, training and every benchmark above |
-| `tests/` | 134 tests, including property tests on the calculator |
+| `tests/` | 159 tests, including property tests on the calculator |
 
 `.github/workflows/ci.yml` runs the tests, the web build and a rule-inference benchmark that fails if accuracy drops.
 

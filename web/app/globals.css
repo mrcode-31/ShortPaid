@@ -73,3 +73,4 @@ summary { cursor: pointer; } a { color: inherit; } .lead { font-size: 21px; line
   .bill td[data-l] { text-align: left; } .bill td[data-l]::before { content: attr(data-l) " "; color: var(--soft); font-size: 13px; font-weight: 500; display: block; } .bill tr.hit { background: var(--hit-soft); box-shadow: inset 4px 0 var(--hit); padding-left: 12px; } .bill tr.hit td { background: none; box-shadow: none; } .bill tr.hit td:first-child { box-shadow: none; padding-left: 0; } .bill tr.sum td { border: 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.unsure { display: inline-block; background: var(--hit-soft); border-radius: 5px; padding: 1px 8px; font-size: 14px; }

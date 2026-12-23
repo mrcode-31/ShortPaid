@@ -12,7 +12,7 @@
    "line_precision": 0.9887,
    "line_recall": 0.9887,
    "bills_perfect": 0.817,
-   "seconds_per_bill": 0.441
+   "seconds_per_bill": 0.233
   },
   "LayoutLMv3 (comparison)": {
    "bills": 60,
@@ -33,9 +33,9 @@
   "layout model": {
    "bills": 30,
    "line_precision": 1.0,
-   "line_recall": 0.9986,
-   "bills_perfect": 0.967,
-   "seconds_per_bill": 0.201
+   "line_recall": 1.0,
+   "bills_perfect": 1.0,
+   "seconds_per_bill": 0.135
   },
   "LayoutLMv3 (comparison)": {
    "bills": 30,
@@ -58,7 +58,7 @@
    "line_precision": 0.9917,
    "line_recall": 0.9907,
    "bills_perfect": 0.867,
-   "seconds_per_bill": 0.069
+   "seconds_per_bill": 0.068
   }
  },
  "scanned, unseen layouts": {
@@ -66,7 +66,7 @@
    "bills": 12,
    "line_precision": 0.7904,
    "line_recall": 0.7904,
-   "seconds_per_bill": 3.9
+   "seconds_per_bill": 3.8
   },
   "LayoutLMv3 (comparison)": {
    "bills": 12,
@@ -80,7 +80,7 @@
    "bills": 12,
    "line_precision": 0.8866,
    "line_recall": 0.8866,
-   "seconds_per_bill": 2.2
+   "seconds_per_bill": 1.9
   }
  },
  "arithmetic_check_on_damaged_amounts": {

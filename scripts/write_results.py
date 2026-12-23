@@ -20,13 +20,16 @@ c, f, g = load("claims.json"), load("classifier.json"), load("rag.json")
 lm, us = load("parts/llm_baseline.json"), load("parts/llm_baseline_ours.json")
 w = load("policies.json")
 a = load("aspects.json")
-md = f"""**Whole claims, from upload to answer.** Three sets of 24 invented claims with invented policies and hand-written bills in 18 designs, some scanned or photographed. None of the item names are in the training lists.
+cr = load("clause_reader.json"); lo, ka = cr["insurers_left_out"], cr["kept_aside_wordings"]
+md = f"""**Whole claims, from upload to answer.** Four sets of 24 invented claims with invented policies and hand-written bills in 22 designs, some scanned or photographed. Almost none of the item names are in the training lists (25 of 315 in the fourth set are).
 A claim is right when the verdict is right and any amount is within 2% or ₹100. "Upload only" accepts whatever the app read, without the check it asks for.
 
 {table(["Set", "Upload only", "Bill lines and policy rules corrected", "Line types corrected too", "Bills read perfectly"], [[k, *(f"{v[x]} of {v['claims']}" for x in ("upload_only", "lines_and_rules_corrected", "types_corrected_too", "bills_read_perfectly"))] for k, v in load("unseen.json").items()])}
 
 Only a first run is a fair score, because each set was then used to find bugs. The scores after the fixes show the bugs are gone, not how the app will do on the next policy.
-Policy wording is the weak point: on the third set's first run only 3 of 8 new policies were read without a mistake. Check the policy rules the page shows before relying on a result.
+The fourth set was made to be hard: every clause and bill design is new. Its first run read 62 of 72 policy rules (the version before the clause reader read 55) but misread half of the bills, mostly by taking a running balance or a rate for the charge.
+The app now finds the charge column by arithmetic: quantity times rate, less any discount or plus any tax. On 600 more invented tables with columns in many orders it read all but one without a mistake.
+Unfamiliar layouts and wording are still the weak point. Check the bill lines and the policy rules the page shows before relying on a result.
 
 **Finding wrong deductions.** {c['claims']} generated claims, {c['wrong_cuts']} with a planted error and {c['correct_claims']} settled correctly.
 "Unfamiliar item names" uses wording the classifier never saw, and is the better guide to real use.
@@ -69,6 +72,14 @@ The app uses the last method when a language model is on, shows the quote behind
 {table(["Policies", "Rules found", "Wrong rules filled in"], [["8 wordings, first time read", f"{w['first_look']['rules_found']} of {w['first_look']['rules']}", w['first_look']['wrong_rules']], ["The same 8, read by the earlier version", f"{w['first_look']['before']['rules_found']} of {w['first_look']['rules']}", w['first_look']['before']['wrong_rules']], [f"All {w['policies']}, after fixing what they showed", f"{w['rules_found']} of {w['rules']}", w['wrong_rules']]])}
 
 The first row is the fair estimate for a policy it has not seen. The earlier version also failed with an error on two of the eight.
+
+**Policies kept aside.** {ka['policies']} more published wordings were never used for training or fixing before this score. Most leave their limits to a schedule, so filling in nothing is usually the right answer.
+
+{table(["Version", "Rules found", "Wrong rules filled in", "Wordings with no mistake"], [[n, f"{ka[k]['rules_found']} of {ka['rules']}", ka[k]['wrong_rules'], f"{ka[k]['fully_right']} of {ka['policies']}"] for n, k in (("Patterns only", "before"), ("With the trained clause reader, first look", "first_look"), ("After fixing what it showed", "after_fixes"))])}
+
+The first look is the fair score, and the gain there is small.
+The clause reader learned from {cr['hand_labelled_numbers']} numbers and {cr['hand_labelled_room_rules']} room rules labelled by hand in 119 other published policies, plus invented wording.
+On insurers left out of its training it gave the right meaning to {pct(lo['meaning_right'])} of the {lo['hardest_numbers']} hardest numbers, and knew whether a rule holds only for some people in {pct(lo['holds_for_some_right'])} of {lo['holds_for_some_only']}.
 
 **Facts for comparing policies.** {a['facts']} facts (waiting periods, benefits, bonus, deadlines) in {a['policies']} published wordings, written down by hand before the reader was run on them (`scripts/eval_aspects.py`).
 

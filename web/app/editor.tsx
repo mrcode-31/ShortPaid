@@ -6,7 +6,7 @@ import { api, type Case, CATS, type Cat, catName, day, emptyPolicy, type Lang, t
 type Fix = { row: number; from: number; to: number; why: string };
 type Extra = { name: string; amount: number };
 type BillCheck = { sum: number; total: number | null; matches: boolean; fixes: Fix[]; suggestions: Fix[][]; category_totals: Extra[]; not_charges: Extra[] };
-type Term = { value: number | boolean | string | null; quote: string };
+type Term = { value: number | boolean | string | null; quote: string; check?: boolean };
 type Terms = { terms: Record<string, Term>; sometimes: (Term & { field: string })[]; left_out: string[]; limits: { name: string; value: number; quote: string }[]; room_by_category: boolean; starts: string | null; ends: string | null; insurer: string | null; model: string };
 const blank: Line = { description: "", amount: 0, qty: 1, probs: null, confirmed: false };
 
@@ -112,7 +112,7 @@ export default function Editor({ busy, serverError, onDone, lang }: { busy: bool
         <div className="two"><label>Upload the policy wording (PDF)<input id="policy-file" type="file" accept=".pdf" disabled={!!wait} onChange={(e) => { void readPolicy(e.target.files?.[0]); e.target.value = ""; }} /></label>
           <label>or paste the room rent and co-payment clauses<textarea id="wording" rows={3} value={wording} onChange={(e) => setWording(e.target.value)} /><button className="chip" style={{ justifySelf: "start", marginTop: 6 }} disabled={!!wait || wording.trim().length < 10} onClick={() => work("Reading the clauses.", async () => applyTerms(await api<Terms>("read-policy-text", { text: wording }), false))}>Read these clauses</button></label></div>
         {note && <div className="note" role="status"><p>{note}</p>
-          {read && Object.entries(read.terms).map(([k, t]) => <p key={k}><strong>{termName[k] ?? k}: {termValue(k, t.value)}</strong><br /><span className="small">“{t.quote.length > 320 ? `${t.quote.slice(0, 320)}…` : t.quote}”</span></p>)}
+          {read && Object.entries(read.terms).map(([k, t]) => <p key={k}><strong>{termName[k] ?? k}: {termValue(k, t.value)}</strong>{t.check && <> <span className="unsure">Less sure, please check</span></>}<br /><span className="small">“{t.quote.length > 320 ? `${t.quote.slice(0, 320)}…` : t.quote}”</span></p>)}
           {!read && quotes.map((q, i) => <p key={i} className="small">“{q}”</p>)}
           {read && read.starts && <p><strong>Policy period: {day(read.starts)}{read.ends ? ` to ${day(read.ends)}` : ""}</strong></p>}
           {read && read.room_by_category && <p>This policy sets your room by category, not by a rupee limit. If the insurer says your room was above your category, enter that category&apos;s daily rent as the room limit.</p>}

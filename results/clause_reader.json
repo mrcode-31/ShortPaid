@@ -1,0 +1,50 @@
+{
+ "hand_labelled_numbers": 339,
+ "hand_labelled_room_rules": 80,
+ "insurers_left_out": {
+  "hardest_numbers": 132,
+  "meaning_right": 0.8485,
+  "holds_for_some_only": 76,
+  "holds_for_some_right": 0.895,
+  "room_rules": 30,
+  "room_rules_right": 0.867,
+  "their_other_numbers": 1317,
+  "other_numbers_right": 0.943
+ },
+ "kept_aside_wordings": {
+  "policies": 16,
+  "rules": 10,
+  "before": {
+   "rules_found": 9,
+   "wrong_rules": 10,
+   "fully_right": 10
+  },
+  "first_look": {
+   "rules_found": 9,
+   "wrong_rules": 8,
+   "fully_right": 10
+  },
+  "after_fixes": {
+   "rules_found": 10,
+   "wrong_rules": 3,
+   "fully_right": 14
+  }
+ },
+ "temperature": 0.9,
+ "scope_temperature": 1.0,
+ "short_policies_fields_right": {
+  "note": "fourth unseen set, 9 rules in each of 8 policies",
+  "before": [
+   55,
+   72
+  ],
+  "first_look": [
+   62,
+   72
+  ],
+  "after_fixes": [
+   70,
+   72
+  ]
+ }
+}
