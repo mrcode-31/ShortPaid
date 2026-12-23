@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import DateTime, String, Text, create_engine, delete, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
-from . import evidence, explain, layout, llm, minilm, policydoc, rag, rulebook
+from . import aspects, compare, evidence, explain, layout, llm, minilm, policydoc, port, rag, report, rulebook, search
 from .classify import LineClassifier
 from .domain import BillLine, Cat, Claim, Policy
 from .engine import Rule, calculate, rule_for
@@ -208,6 +208,96 @@ async def read_policy(file: UploadFile = File()):
     if len(t.strip()) < 50:
         raise HTTPException(422, "This PDF has no readable text. Paste the room rent and co-payment clauses instead.")
     return await run_in_threadpool(read_terms, t)
+
+
+def profile(data: bytes, name: str) -> dict:
+    """Everything the app can read from one policy: payment rules, waits, benefits, deadlines, and clauses to search."""
+    plain, cols = aspects.pages(data)
+    text = "\n\n".join(plain)
+    if len(text.strip()) < 200:
+        raise HTTPException(422, "This PDF has no readable text. It may be a scan. Ask the insurer for the original PDF.")
+    r = read_terms(text)
+    if r["insurer"] and re.search(r"\d{5}|^(?:policy|document|download|scan)\b", name, re.I):
+        name = r["insurer"]                                          # a file name full of digits tells nobody which policy it is
+    fields = {k: v["value"] for k, v in r["terms"].items() if k in Policy.model_fields and v["value"] is not None}
+    policy = Policy(**{"sum_insured": 500000, **fields, "name": name[:60]})
+    return {**r, "policy": policy.model_dump(mode="json"), "aspects": aspects.read(cols), "clauses": aspects.passages(cols), "pages": len(plain), "example": False}
+
+
+@app.post("/api/policy")
+async def policy_profile(file: UploadFile = File()):
+    data = await body(file)
+    name = re.sub(r"[_\s-]+", " ", Path(file.filename or "Policy").stem).strip() or "Policy"
+    try:
+        return await run_in_threadpool(profile, data, name)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(422, "We could not open this policy. Use a PDF that is not password protected.") from e
+
+
+@lru_cache
+def example_profiles():
+    """The made-up policies in data/examples, read by the same code as an upload."""
+    out = []
+    for f in sorted((ROOT / "data" / "examples").glob("*.pdf")):
+        out.append({**profile(f.read_bytes(), f.stem.split("-", 1)[-1].replace("-", " ").capitalize()), "example": True, "file": f.name})
+    return out
+
+
+@app.get("/api/example-policies")
+def example_policies():
+    return example_profiles()
+
+
+@app.get("/api/example-policies/{name}")
+def example_policy_pdf(name: str):
+    f = next((f for f in (ROOT / "data" / "examples").glob("*.pdf") if f.name == name), None)
+    if not f:
+        raise HTTPException(404, "There is no example with this name.")
+    return Response(f.read_bytes(), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{f.name}"'})
+
+
+class CompareIn(BaseModel):
+    policies: list[compare.Read] = Field(min_length=1, max_length=5)
+    held_months: int = Field(default=48, ge=0, le=600)
+    lines: list[BillLine] | None = Field(default=None, max_length=400)
+
+
+def compared(x: CompareIn):
+    own = classifier().label([m.model_copy() for m in x.lines]) if x.lines else None
+    return compare.compare(x.policies, x.held_months, own)
+
+
+@app.post("/api/compare")
+def compare_route(x: CompareIn):
+    return compared(x)
+
+
+@app.post("/api/compare-pdf")
+def compare_pdf(x: CompareIn):
+    return Response(report.pdf(compared(x), x.held_months), media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="policy-comparison.pdf"'})
+
+
+@app.post("/api/port")
+def port_route(x: port.PortIn):
+    return port.plan(x)
+
+
+class Clause(BaseModel):
+    page: int
+    text: str = Field(max_length=1600)
+
+
+class SearchIn(BaseModel):
+    question: str = Field(min_length=3, max_length=400)
+    policies: list[tuple[str, list[Clause]]] = Field(min_length=1, max_length=5)
+
+
+@app.post("/api/ask-policies")
+def ask_policies(x: SearchIn):
+    ix = index()
+    return {"answers": search.ask(x.question, [(n, [c.model_dump() for c in cs[:500]]) for n, cs in x.policies], ix.embed, ix.rerank)}
 
 
 class LabelIn(BaseModel):

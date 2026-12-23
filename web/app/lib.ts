@@ -21,6 +21,41 @@ export type Result = {
   headline: Record<Lang, string>; advice: Record<Lang, string>; documents: Doc[]; disputes: Doc[]; lines: Line[]; line_posteriors: Partial<Record<Cat, number>>[];
 };
 
+export type Cell = { state: string; value: number | null; values?: number[] | null; text: string; quote: string | null; page: number | null };
+export type PolicyRead = {
+  policy: Policy; terms: Record<string, { value: number | boolean | string | null; quote: string }>; aspects: Record<string, Cell>; limits: { name: string; value: number; quote: string }[];
+  sometimes: { field: string; value: number | boolean | string | null; quote: string }[]; room_by_category: boolean; insurer: string | null; starts: string | null; ends: string | null;
+  clauses: { page: number; text: string }[]; pages: number; example: boolean; file?: string; id?: string;
+};
+export type Row = { key: string; name: string; better: number; cells: Cell[]; best: number[]; differs: boolean };
+export type Compared = {
+  names: string[]; groups: { name: string; rows: Row[] }[]; differences: { key: string; name: string; ahead: string[]; text: string }[]; found: number[]; facts: number; note: string | null;
+  stays: { id: string; name: string; billed: number; results: { pays: number; you_pay: number; notes: string[] }[] }[];
+};
+/** The clauses are only needed for searching, so they stay behind when the rules are sent. */
+export const slim = ({ clauses: _c, pages: _p, example: _e, file: _f, id: _i, ...rest }: PolicyRead) => rest;
+export const day = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+export async function readPolicies(files: File[], say: (s: string) => void): Promise<{ read: PolicyRead[]; failed: string[] }> {
+  const read: PolicyRead[] = [], failed: string[] = [];
+  for (const [i, f] of files.entries()) {
+    say(`Reading ${files.length > 1 ? `${i + 1} of ${files.length}: ` : ""}${f.name}. A long policy takes about 10 seconds.`);
+    const b = new FormData();
+    b.append("file", f);
+    try { read.push({ ...(await api<PolicyRead>("policy", b)), id: crypto.randomUUID?.() ?? `${Date.now()}-${i}` }); } catch (e) { failed.push(`${f.name}: ${(e as Error).message}`); }
+  }
+  say("");
+  return { read, failed };
+}
+export async function download(path: string, body: unknown, name: string) {
+  const r = await fetch(`/api/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error("The PDF could not be made. Try again.");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await r.blob());
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 export async function api<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const init: RequestInit = body === undefined ? {} : body instanceof FormData ? { method: "POST", body } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
   let r: Response;
@@ -52,13 +87,13 @@ export const catName: Record<Cat, [string, string]> = {
 };
 
 const words = {
-  check: ["Check a claim", "दावा जाँचें"], compare: ["Compare policies", "पॉलिसी तुलना"], ask: ["Ask about the rules", "नियम पूछें"], tested: ["How it was tested", "जाँच के नतीजे"],
+  check: ["Check a claim", "दावा जाँचें"], compare: ["Compare policies", "पॉलिसी तुलना"], port: ["Switch insurer", "कंपनी बदलें"], examples: ["Examples", "उदाहरण"], ask: ["Ask about the rules", "नियम पूछें"], tested: ["How it was tested", "जाँच के नतीजे"],
   billed: ["Hospital bill", "अस्पताल का बिल"], paid: ["Insurer paid", "बीमा कंपनी ने दिया"], due: ["Policy allows", "पॉलिसी के अनुसार"], dispute: ["To dispute", "विवाद योग्य"], rest: ["Your share", "आपका हिस्सा"],
   why: ["How the insurer probably got its number", "बीमा कंपनी ने यह रकम कैसे निकाली होगी"], none: ["None of the usual rules explains it", "कोई सामान्य नियम कारण नहीं बताता"],
   questions: ["Answer this to narrow the result", "नतीजा पक्का करने के लिए जवाब दें"], lines: ["Every line of the bill", "बिल की हर मद"], item: ["Bill line", "मद"], type: ["Type", "प्रकार"],
   insurer: ["Insurer allowed", "कंपनी ने माना"], rules: ["Rules that apply", "लागू नियम"], disputes: ["Similar disputes, won and lost", "मिलते-जुलते विवाद, जीते और हारे"], pack: ["Download evidence pack", "सबूत का PDF लें"],
-  own: ["Check your own claim", "अपना दावा जाँचें"], whatif: ["What if the room had cost less?", "अगर कमरा सस्ता होता तो?"], samples: ["Or see an example:", "या उदाहरण देखें:"], mine: ["Your claim", "आपका दावा"], another: ["Check another claim", "दूसरा दावा जाँचें"],
-  example: ["Example", "उदाहरण"], notyours: ["Made-up figures, not your files.", "ये काल्पनिक आँकड़े हैं, आपकी फ़ाइलें नहीं।"], back: ["Back to your claim", "अपने दावे पर लौटें"], yes: ["Yes", "हाँ"], no: ["No", "नहीं"],
+  own: ["Check your own claim", "अपना दावा जाँचें"], whatif: ["What if the room had cost less?", "अगर कमरा सस्ता होता तो?"], mine: ["Your claim", "आपका दावा"], another: ["Check another claim", "दूसरा दावा जाँचें"],
+  example: ["Example", "उदाहरण"], notyours: ["Made-up figures, not your files.", "ये काल्पनिक आँकड़े हैं, आपकी फ़ाइलें नहीं।"], yes: ["Yes", "हाँ"], no: ["No", "नहीं"],
   diff: ["Does this hospital charge more for doctors and surgery in costlier rooms?", "क्या इस अस्पताल में महँगे कमरे पर डॉक्टर और सर्जरी का शुल्क भी बढ़ता है?"], what: ["What is this charge?", "यह किस चीज़ का शुल्क है?"],
 } as const;
 export const t = (k: keyof typeof words, l: Lang) => words[k][l === "hi" ? 1 : 0];

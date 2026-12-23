@@ -15,7 +15,11 @@ and shows how much looks wrongly deducted.
 5. **Ask one useful question** when the answer is unclear, chosen by how much it would narrow the rupee range.
 6. **Explain and dispute.** Date-aware search finds the rule that applied at the time, and a cross-encoder reranks the results. The app refuses when it has no source. The evidence pack is a PDF with the calculation and a draft letter, in English or Hindi.
 
-"Compare policies" runs the same bill through several policies.
+The other pages:
+
+- **Compare policies.** Upload up to five policy PDFs. The app reads 26 facts from each, next to the payment rules: waiting periods, benefits, bonus and deadlines. It shows where the policies differ most, what each would pay for the same four hospital stays (and your own bill), and every point side by side with its clause and page. You can ask all of them one question, and download the comparison as a PDF. "Not found" never counts as "not covered".
+- **Switch insurer.** Works out what porting keeps: which part of the new cover has finished each waiting period and on which date, what starts again, what a claim after the switch would pay, and when to apply. Each increase in cover runs its own clock. It follows paragraphs 12 and 13 of the IRDAI Master Circular of 29 May 2024.
+- **Examples.** Made-up claims and policies, kept apart from your own. The three example policy PDFs are built by `scripts/make_policies.py`.
 
 ## Run it
 
@@ -157,6 +161,15 @@ The app uses the last method when a language model is on, shows the quote behind
 
 The first row is the fair estimate for a policy it has not seen. The earlier version also failed with an error on two of the eight.
 
+**Facts for comparing policies.** 104 facts (waiting periods, benefits, bonus, deadlines) in 4 published wordings, written down by hand before the reader was run on them (`scripts/eval_aspects.py`).
+
+| Run | Right | Missed | Wrong |
+|---|---|---|---|
+| First time read | 83 of 104 | 10 of 104 | 11 of 104 |
+| After fixing what it showed | 97 of 104 | 0 of 104 | 7 of 104 |
+
+The first row is the fair estimate. Most of the wrong ones are benefits that depend on the plan, so every answer opens to its clause and page.
+
 **Finding the right rule.** 12 fresh questions, written before the search was tried on them, and 28 that were used for tuning.
 
 | Search | Right first, fresh | Right first, tuned | Out-of-date or wrong-insurer result in top 3, tuned |
@@ -183,7 +196,8 @@ These sets are small, so one question moves a fresh score by 8 points.
 - Some wordings cut every charge except medicines when the room costs too much. The app has no setting for that, so it uses "every charge", which can hide a wrong cut to medicines.
 - The rules library (`data/corpus.jsonl`) has 71 entries: summaries with short quotes, each linked to its source. The 2020 IRDAI circular and the Ombudsman award figures were checked against the original documents. The 2024 circulars were read from copies on third-party sites. Check the original before relying on it.
 - The awards were picked because they concern room rent, proportionate cuts, co-pay or non-payable items. They are examples, not odds of winning.
-- Policy porting is not built.
+- The porting planner counts waiting periods only. It cannot tell whether the new insurer will accept you or what it will charge.
+- A comparison shows what the app could read. A benefit that changes with the plan is often shown as one figure, so open the clause before choosing.
 - This is an estimate, not legal advice.
 
 ## Layout
@@ -194,10 +208,12 @@ These sets are small, so one question moves a fresh score by 8 points.
 | `shortpaid/classify.py`, `layout.py` | The trained models for sorting and reading bill lines |
 | `shortpaid/compose.py` | Builds varied bill wording for training |
 | `shortpaid/policydoc.py`, `clauses.py` | Reading a whole policy: the certificate first, then the clauses it switches on |
+| `shortpaid/aspects.py`, `compare.py`, `report.py` | Facts from a policy PDF, the comparison and its PDF |
+| `shortpaid/port.py`, `search.py` | The switching planner, one question asked of several policies |
 | `shortpaid/rag.py`, `llm.py` | Search with citations, model adapters |
 | `shortpaid/api.py`, `web/` | FastAPI service and Next.js app |
 | `scripts/` | Data generation, training and every benchmark above |
-| `tests/` | 100 tests, including property tests on the calculator |
+| `tests/` | 134 tests, including property tests on the calculator |
 
 `.github/workflows/ci.yml` runs the tests, the web build and a rule-inference benchmark that fails if accuracy drops.
 

@@ -143,3 +143,50 @@ def test_redact():
 def test_numbers():
     assert clauses.numbers("Rs. 1,50,000 or 2.5%") == {150000.0, 2.5}
     assert rag.toks("co-pay") == ["copay"]
+
+
+# ---------- comparing and switching policies ----------
+@pytest.fixture(scope="module")
+def policies(client):
+    return client.get("/api/example-policies").json()
+
+
+def _sent(p):
+    return {k: p[k] for k in ("policy", "terms", "aspects", "limits", "sometimes", "room_by_category", "insurer", "starts") if k in p}
+
+
+def test_policy_upload_matches_the_example(client, policies):
+    name = next(iter(sorted(p.name for p in (api.ROOT / "data" / "examples").glob("*.pdf"))))
+    pdf = client.get(f"/api/example-policies/{name}")
+    assert pdf.content[:4] == b"%PDF"
+    r = client.post("/api/policy", files={"file": (name, pdf.content, "application/pdf")})
+    assert r.status_code == 200
+    assert r.json()["aspects"] == policies[0]["aspects"]
+
+
+def test_compare_and_its_pdf(client, policies):
+    x = {"policies": [_sent(p) for p in policies], "held_months": 12}
+    out = client.post("/api/compare", json=x).json()
+    assert len(out["names"]) == 3 and out["differences"] and len(out["stays"]) == 4
+    assert client.post("/api/compare-pdf", json=x).content[:4] == b"%PDF"
+
+
+def test_compare_takes_at_most_five(client, policies):
+    assert client.post("/api/compare", json={"policies": [_sent(policies[0])] * 6}).status_code == 422
+
+
+def test_port_route(client, policies):
+    x = {"old": _sent(policies[0]), "new": _sent(policies[2]), "layers": [{"amount": 300000, "since": "2024-04-01"}], "renewal": "2027-04-01"}
+    r = client.post("/api/port", json=x)
+    assert r.status_code == 200 and r.json()["tranches"][0]["since"] == "2024-04-01"
+    assert client.post("/api/port", json={**x, "renewal": "2020-01-01"}).status_code == 422
+
+
+def test_ask_policies(client, policies):
+    r = client.post("/api/ask-policies", json={"question": "Is cataract surgery covered?", "policies": [[p["policy"]["name"], p["clauses"]] for p in policies]})
+    assert r.status_code == 200 and [a["name"] for a in r.json()["answers"]] == [p["policy"]["name"] for p in policies]
+
+
+def test_policy_upload_refuses_junk(client):
+    assert client.post("/api/policy", files={"file": ("x.pdf", b"not a pdf", "application/pdf")}).status_code in (400, 415, 422)
+    assert client.get("/api/example-policies/..%2F..%2FREADME.md").status_code == 404

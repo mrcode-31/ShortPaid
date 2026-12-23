@@ -1,0 +1,12 @@
+{
+ "policies": 4,
+ "facts": 104,
+ "right": 97,
+ "missed": 0,
+ "wrong": 7,
+ "first_look": {
+  "right": 83,
+  "missed": 10,
+  "wrong": 11
+ }
+}

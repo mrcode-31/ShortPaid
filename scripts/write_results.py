@@ -19,6 +19,7 @@ clauses = {"tests": tests, "models": {label(p): p["row"] for p in parts}}
 c, f, g = load("claims.json"), load("classifier.json"), load("rag.json")
 lm, us = load("parts/llm_baseline.json"), load("parts/llm_baseline_ours.json")
 w = load("policies.json")
+a = load("aspects.json")
 md = f"""**Whole claims, from upload to answer.** Three sets of 24 invented claims with invented policies and hand-written bills in 18 designs, some scanned or photographed. None of the item names are in the training lists.
 A claim is right when the verdict is right and any amount is within 2% or ₹100. "Upload only" accepts whatever the app read, without the check it asks for.
 
@@ -68,6 +69,12 @@ The app uses the last method when a language model is on, shows the quote behind
 {table(["Policies", "Rules found", "Wrong rules filled in"], [["8 wordings, first time read", f"{w['first_look']['rules_found']} of {w['first_look']['rules']}", w['first_look']['wrong_rules']], ["The same 8, read by the earlier version", f"{w['first_look']['before']['rules_found']} of {w['first_look']['rules']}", w['first_look']['before']['wrong_rules']], [f"All {w['policies']}, after fixing what they showed", f"{w['rules_found']} of {w['rules']}", w['wrong_rules']]])}
 
 The first row is the fair estimate for a policy it has not seen. The earlier version also failed with an error on two of the eight.
+
+**Facts for comparing policies.** {a['facts']} facts (waiting periods, benefits, bonus, deadlines) in {a['policies']} published wordings, written down by hand before the reader was run on them (`scripts/eval_aspects.py`).
+
+{table(["Run", "Right", "Missed", "Wrong"], [["First time read", *(f"{a['first_look'][x]} of {a['facts']}" for x in ("right", "missed", "wrong"))], ["After fixing what it showed", *(f"{a[x]} of {a['facts']}" for x in ("right", "missed", "wrong"))]])}
+
+The first row is the fair estimate. Most of the wrong ones are benefits that depend on the plan, so every answer opens to its clause and page.
 
 **Finding the right rule.** {g['fresh']['questions']} fresh questions, written before the search was tried on them, and {g['tuned']['questions']} that were used for tuning.
 

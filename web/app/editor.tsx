@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { api, type Case, CATS, type Cat, catName, emptyPolicy, type Lang, type Line, type Policy, rs, top } from "./lib";
+import { api, type Case, CATS, type Cat, catName, day, emptyPolicy, type Lang, type Line, type Policy, rs, top } from "./lib";
 
 type Fix = { row: number; from: number; to: number; why: string };
 type Extra = { name: string; amount: number };
@@ -15,7 +15,6 @@ const numeric: [keyof Policy, string, string][] = [
   ["icu_cap_pct", "or ICU limit (% of sum insured)", "No limit"], ["copay_pct", "Co-payment (%)", "0"], ["deductible", "Deductible (₹)", "0"], ["sublimit", "Limit for this treatment (₹)", "No limit"],
 ];
 
-const day = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 const termName: Record<string, string> = {
   sum_insured: "Sum insured", room_cap: "Room limit per day", room_cap_pct: "Room limit per day", cap_includes_nursing: "Room limit also covers nursing", icu_cap: "ICU limit per day", icu_cap_pct: "ICU limit per day", copay_pct: "Co-payment",
   deductible: "Deductible", sublimit: "Limit for one treatment", excludes_non_medical: "Non-medical items", excludes_consumables: "Consumables", room_scope: "If the room costs more than the limit",
@@ -31,7 +30,7 @@ const termValue = (k: string, v: Term["value"]) => {
   return v ? rs(Number(v)) : "none";
 };
 
-export default function Editor({ start, busy, serverError, onDone, lang }: { start: Case | null; busy: boolean; serverError: string; onDone: (c: Case) => void; lang: Lang }) {
+export default function Editor({ busy, serverError, onDone, lang }: { busy: boolean; serverError: string; onDone: (c: Case) => void; lang: Lang }) {
   const [lines, setLines] = useState<Line[]>([{ ...blank }]);
   const [policy, setPolicy] = useState<Policy>({ ...emptyPolicy });
   const [meta, setMeta] = useState({ paid: "", start: "", admitted: "", insurer: "" });
@@ -81,21 +80,12 @@ export default function Editor({ start, busy, serverError, onDone, lang }: { sta
     setErr("");
     onDone({ claim: { policy, lines: good, paid: +meta.paid, policy_start: meta.start || null, admitted_on: meta.admitted || null, differential_billing: null }, insurer: meta.insurer.trim() || null, clauses: quotes });
   };
-  const fill = () => {
-    if (!start) return;
-    setLines(start.claim.lines);
-    setPolicy(start.claim.policy);
-    setQuotes(start.clauses);
-    setRead(null);
-    setMeta({ paid: String(start.claim.paid), start: start.claim.policy_start ?? "", admitted: start.claim.admitted_on ?? "", insurer: start.insurer ?? "" });
-  };
 
   return (
     <div className="wrap">
       <section style={{ borderTop: 0 }}>
         <h1>Check your own claim</h1>
         <p style={{ marginTop: 14 }}>You need the hospital bill, the policy wording and the amount the insurer paid. Files are read in memory and not kept.</p>
-        {start && <button className="plain" onClick={fill}>Start from the claim you were just looking at</button>}
         {wait && <p className="note" role="status">{wait}</p>}
       </section>
       <section>

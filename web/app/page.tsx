@@ -4,18 +4,21 @@ import { useEffect, useState } from "react";
 import Ask from "./ask";
 import Check from "./check";
 import Compare from "./compare";
+import Examples from "./examples";
+import { type Case, type Lang, type PolicyRead, t } from "./lib";
+import Port from "./port";
 import Tested from "./tested";
-import { type Case, type Lang, t } from "./lib";
 
-const VIEWS = ["check", "compare", "ask", "tested"] as const;
+const VIEWS = ["check", "compare", "port", "ask", "examples", "tested"] as const;
 type View = (typeof VIEWS)[number];
 
 export default function Page() {
   const [view, setView] = useState<View>("check");
   const [lang, setLang] = useState<Lang>("en");
   const [current, setCurrent] = useState<Case | null>(null);
+  const [policies, setPolicies] = useState<PolicyRead[]>([]);   // read once, used by Compare and Switch
   useEffect(() => {
-    const read = () => setView(VIEWS.find((v) => v === location.hash.slice(1)) ?? "check");
+    const read = () => { setView(VIEWS.find((v) => v === location.hash.slice(1)) ?? "check"); scrollTo(0, 0); };
     read();
     addEventListener("hashchange", read);
     return () => removeEventListener("hashchange", read);
@@ -36,7 +39,9 @@ export default function Page() {
       </header>
       <main>
         <div hidden={view !== "check"}><Check lang={lang} onCase={setCurrent} /></div>
-        {view === "compare" && <Compare current={current} />}
+        <div hidden={view !== "compare"}><Compare policies={policies} setPolicies={setPolicies} current={current} /></div>
+        <div hidden={view !== "port"}><Port policies={policies} setPolicies={setPolicies} /></div>
+        {view === "examples" && <Examples lang={lang} />}
         {view === "ask" && <Ask current={current} />}
         {view === "tested" && <Tested />}
       </main>

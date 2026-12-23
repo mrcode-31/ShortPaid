@@ -2,28 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Editor from "./editor";
-import { api, CATS, type Case, catName, type Cat, type Lang, pct, type Question, type Result, rs, type Sample, t } from "./lib";
+import { api, CATS, type Case, catName, type Cat, download, type Lang, pct, type Question, type Result, rs, type Sample, t } from "./lib";
 
-export default function Check({ lang, onCase }: { lang: Lang; onCase: (c: Case) => void }) {
-  const [samples, setSamples] = useState<Sample[]>([]);
-  const [example, setExample] = useState<Sample | null>(null);   // the example on screen; null when it is the person's own claim
+/** Runs the audit for one claim and keeps only the newest answer. */
+export function useAudit() {
   const [data, setData] = useState<Case | null>(null);
   const [res, setRes] = useState<Result | null>(null);
-  const [own, setOwn] = useState<{ data: Case; res: Result } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState(0);   // 0 until the form is first opened; a new number gives an empty form
   const last = useRef<AbortController | null>(null);
-
-  const show = useCallback((c: Case, r: Result, s: Sample | null) => {
-    setRes(r);
-    setData(c);
-    setExample(s);
-    onCase(c);
-  }, [onCase]);
-
-  const run = useCallback(async (c: Case, s: Sample | null) => {
+  const run = useCallback(async (c: Case) => {
     last.current?.abort();
     const ctl = (last.current = new AbortController());
     setBusy(true);
@@ -31,79 +19,55 @@ export default function Check({ lang, onCase }: { lang: Lang; onCase: (c: Case) 
     try {
       const r = await api<Result>("audit", c, ctl.signal);
       const full = { ...c, claim: { ...c.claim, lines: r.lines } };
-      show(full, r, s);
-      if (!s) setOwn({ data: full, res: r });
-      return true;
+      setRes(r);
+      setData(full);
+      return full;
     } catch (e) {
       if ((e as Error).name !== "AbortError") setError((e as Error).message);
-      return false;
+      return null;
     } finally {
       if (last.current === ctl) setBusy(false);
     }
-  }, [show]);
+  }, []);
+  return { data, res, error, busy, run };
+}
 
-  const pick = useCallback((s: Sample) => {
-    setEditing(false);
-    void run({ claim: s.claim, insurer: s.insurer, clauses: s.clauses }, s);
-  }, [run]);
-
-  useEffect(() => {
-    api<Sample[]>("samples").then((s) => { setSamples(s); pick(s[0]); }, (e: Error) => setError(e.message));
-  }, [pick]);
-
-  const open = (fresh = false) => {
-    setError("");
-    setForm((n) => (fresh || !n ? n + 1 : n));
-    setEditing(true);
+export default function Check({ lang, onCase }: { lang: Lang; onCase: (c: Case) => void }) {
+  const { data, res, error, busy, run } = useAudit();
+  const [editing, setEditing] = useState(true);
+  const [form, setForm] = useState(1);   // a new number gives an empty form
+  const go = async (c: Case) => {
+    const full = await run(c);
+    if (full) onCase(full);
+    return !!full;
   };
-  const back = () => {
-    if (!own) return;
-    last.current?.abort();
-    setBusy(false);
-    setError("");
-    setEditing(false);
-    show(own.data, own.res, null);
-  };
-  const setCat = (i: number, cat: Cat) => data && run({ ...data, claim: { ...data.claim, lines: data.claim.lines.map((l, k) => (k === i ? { ...l, probs: { [cat]: 1 }, confirmed: true } : l)) } }, example);
-  const answer = (q: Question, v: string) =>
-    q.kind === "category" ? setCat(q.line!, v as Cat) : data && run({ ...data, claim: { ...data.claim, differential_billing: v === "yes" } }, example);
-
+  const show = (edit: boolean) => { setEditing(edit); scrollTo(0, 0); };
   return (
     <>
-      <div className="wrap picker">
-        <div className="row">
-          {own ? <>
-            <button className="chip" aria-pressed={!editing && !example} onClick={back}>{t("mine", lang)}: {rs(own.res.billed)}</button>
-            <button className="chip" onClick={() => open(true)}>{t("another", lang)}</button>
-          </> : <button className="btn" aria-pressed={editing} onClick={() => open()}>{t("own", lang)}</button>}
-        </div>
-        <div className="row examples" role="group" aria-labelledby="examples-label">
-          <span id="examples-label" className="small soft">{t("samples", lang)}</span>
-          {samples.map((s) => <button key={s.id} className="chip small" aria-pressed={!editing && example?.id === s.id} onClick={() => pick(s)}>{s.title}</button>)}
-        </div>
-      </div>
+      {res && <div className="wrap picker"><div className="row">
+        <button className="chip" aria-pressed={!editing} onClick={() => show(false)}>{t("mine", lang)}: {rs(res.billed)}</button>
+        <button className="chip" onClick={() => { setForm((n) => n + 1); show(true); }}>{t("another", lang)}</button>
+      </div></div>}
       {error && !editing && <div className="wrap" role="alert"><p className="err">{error}</p></div>}
-      {form > 0 && <div hidden={!editing}>
-        <Editor key={form} lang={lang} start={data} busy={busy} serverError={error} onDone={async (c) => { if (await run(c, null)) { setEditing(false); scrollTo(0, 0); } }} />
-      </div>}
-      {editing ? null : res && data ? (
-        <div className={busy ? "busy" : ""} aria-busy={busy}><Report r={res} data={data} lang={lang} example={example} onBack={own ? back : null} onOwn={() => open()} onCat={setCat} onAnswer={answer} onEdit={() => open()} /></div>
-      ) : !error && <div className="wrap answer"><p>Checking an example claim…</p></div>}
+      <div hidden={!editing}><Editor key={form} lang={lang} busy={busy} serverError={error} onDone={async (c) => { if (await go(c)) show(false); }} /></div>
+      {!editing && res && data && <Report r={res} data={data} lang={lang} busy={busy} example={null} onChange={go} onEdit={() => show(true)} />}
     </>
   );
 }
 
-function Report({ r, data, lang, example, onBack, onOwn, onCat, onAnswer, onEdit }: { r: Result; data: Case; lang: Lang; example: Sample | null; onBack: (() => void) | null; onOwn: () => void; onCat: (i: number, c: Cat) => void; onAnswer: (q: Question, v: string) => void; onEdit: () => void }) {
+export function Report({ r, data, lang, busy, example, onChange, onEdit }: { r: Result; data: Case; lang: Lang; busy: boolean; example: Sample | null; onChange: (c: Case) => void; onEdit: (() => void) | null }) {
+  const onCat = (i: number, cat: Cat) => onChange({ ...data, claim: { ...data.claim, lines: data.claim.lines.map((l, k) => (k === i ? { ...l, probs: { [cat]: 1 }, confirmed: true } : l)) } });
+  const onAnswer = (q: Question, v: string) => (q.kind === "category" ? onCat(q.line!, v as Cat) : onChange({ ...data, claim: { ...data.claim, differential_billing: v === "yes" } }));
   const found = r.verdict.startsWith("underpaid");
   const gap = Math.max(r.entitled.likely - r.paid, 0);
   const w = (v: number) => ({ width: `${(100 * v) / r.billed}%` });
   const ins = r.insurer_calculation;
   return (
-    <>
+    <div className={busy ? "busy" : ""} aria-busy={busy}>
       <div className={`answer ${found ? "found" : ""}`} aria-live="polite">
         <div className="wrap">
           <div className="whose">
-            {example ? <><strong>{t("example", lang)}: {example.title}.</strong> <span>{t("notyours", lang)}</span> <button className="plain" onClick={onBack ?? onOwn}>{t(onBack ? "back" : "own", lang)}</button></>
+            {example ? <><strong>{t("example", lang)}: {example.title}.</strong> <span>{t("notyours", lang)}</span></>
               : <strong>{t("mine", lang)}</strong>}
           </div>
           <h1>{r.headline[lang]}</h1>
@@ -114,7 +78,7 @@ function Report({ r, data, lang, example, onBack, onOwn, onCat, onAnswer, onEdit
             <div><span>{t("due", lang)}<strong>{rs(r.entitled.likely)}</strong></span><i><b style={w(r.entitled.likely)} /></i></div>
             <div><span>{t("paid", lang)}<strong>{rs(r.paid)}</strong></span><i><b style={w(r.paid)} />{found && <b className="gap" style={w(gap)} title={`${t("dispute", lang)} ${rs(gap)}`} />}</i></div>
           </div>
-          <div className="row" style={{ marginTop: 26 }}><Pack data={data} lang={lang} /><button className="plain" style={{ color: "inherit" }} onClick={onEdit}>{lang === "hi" ? "जानकारी बदलें" : "Change the details"}</button></div>
+          <div className="row" style={{ marginTop: 26 }}><Pack data={data} lang={lang} />{onEdit && <button className="plain" style={{ color: "inherit" }} onClick={onEdit}>{lang === "hi" ? "जानकारी बदलें" : "Change the details"}</button>}</div>
         </div>
       </div>
       <div className="wrap">
@@ -162,7 +126,7 @@ function Report({ r, data, lang, example, onBack, onOwn, onCat, onAnswer, onEdit
           <Docs title={t("disputes", lang)} docs={r.disputes} />
         </section>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -180,18 +144,7 @@ function Pack({ data, lang }: { data: Case; lang: Lang }) {
   const [state, set] = useState<"" | "busy" | "failed">("");
   const get = async () => {
     set("busy");
-    try {
-      const r = await fetch("/api/evidence", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
-      if (!r.ok) throw new Error();
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(await r.blob());
-      a.download = "shortpaid-evidence.pdf";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      set("");
-    } catch {
-      set("failed");
-    }
+    try { await download("evidence", data, "shortpaid-evidence.pdf"); set(""); } catch { set("failed"); }
   };
   return <><button className="btn" disabled={state === "busy"} onClick={get}>{state === "busy" ? "Preparing…" : t("pack", lang)}</button>{state === "failed" && <span role="alert">The PDF could not be made. Try again.</span>}</>;
 }
