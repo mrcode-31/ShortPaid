@@ -9,7 +9,7 @@ and shows how much looks wrongly deducted.
 ## How it works
 
 1. **Read the bill.** A small layout transformer (MiniLM plus 2-D position embeddings) finds item, quantity and amount on each row. The lines are checked against the printed total. Scans go through RapidOCR first.
-2. **Sort each line** into room, ICU, nursing, doctors, theatre, medicines, consumables, tests, implants, non-medical or other. This is a fine-tuned MiniLM that reports a calibrated probability, not only a label.
+2. **Sort each line** into room, ICU, nursing, doctors, theatre, medicines, consumables, tests, implants, non-medical or other. Two models vote: a fine-tuned MiniLM, which knows what words mean, and a letter-group model, which copes with brand names and misspellings. The bill's own section headings count too. The result is a calibrated probability, not only a label.
 3. **Read the policy.** Clauses become rule fields (room limit, co-pay, deductible and so on). Every field must quote its source text and pass generated tests. If a test fails, the model gets the failure back and tries again.
 4. **Infer the insurer's rule.** Every plausible rule is run through an exact calculator over many possible line sortings. Bayes' rule scores each one by how close it lands to the amount paid. One option is always "no known rule explains this".
 5. **Ask one useful question** when the answer is unclear, chosen by how much it would narrow the rupee range.
@@ -54,7 +54,7 @@ Names, phone numbers, emails and ID numbers are masked before text goes to a mod
 
 ## Results
 
-**Whole claims, from upload to answer.** Two sets of 24 invented claims with invented policies and hand-written bills in 12 designs, some scanned or photographed. None of the item names are in the training lists.
+**Whole claims, from upload to answer.** Three sets of 24 invented claims with invented policies and hand-written bills in 18 designs, some scanned or photographed. None of the item names are in the training lists.
 A claim is right when the verdict is right and any amount is within 2% or ₹100. "Upload only" accepts whatever the app read, without the check it asks for.
 
 | Set | Upload only | Bill lines and policy rules corrected | Line types corrected too | Bills read perfectly |
@@ -64,28 +64,34 @@ A claim is right when the verdict is right and any amount is within 2% or ₹100
 | Second set, before the fixes | 7 of 24 | 19 of 24 | 24 of 24 | 17 of 24 |
 | Second set, first run after the fixes (the fair score) | 8 of 24 | 19 of 24 | 24 of 24 | 21 of 24 |
 | Second set, after one more fix it led to | 9 of 24 | 19 of 24 | 24 of 24 | 22 of 24 |
+| First set, after the policy and sorting work | 22 of 24 | 21 of 24 | 24 of 24 | 24 of 24 |
+| Second set, after the policy and sorting work | 22 of 24 | 22 of 24 | 24 of 24 | 24 of 24 |
+| Third set, by the version before that work | 7 of 24 | 15 of 24 | 24 of 24 | 20 of 24 |
+| Third set, first run (the fair score) | 7 of 24 | 22 of 24 | 24 of 24 | 20 of 24 |
+| Third set, after the fixes it led to | 21 of 24 | 22 of 24 | 24 of 24 | 24 of 24 |
 
-The calculation and the rule search are right once the inputs are right. Misread policy wording and wrongly sorted bill lines cause the rest, so check both before relying on a result.
+Only a first run is a fair score, because each set was then used to find bugs. The scores after the fixes show the bugs are gone, not how the app will do on the next policy.
+Policy wording is the weak point: on the third set's first run only 3 of 8 new policies were read without a mistake. Check the policy rules the page shows before relying on a result.
 
 **Finding wrong deductions.** 200 generated claims, 111 with a planted error and 89 settled correctly.
 "Unfamiliar item names" uses wording the classifier never saw, and is the better guide to real use.
 
 | Version | Average rupee error | Wrong cuts caught | False flags | Right reason | Range holds the truth |
 |---|---|---|---|---|---|
-| full system | ₹687 | 86% | 0% | 84% | 100% |
-| full system, unfamiliar item names | ₹3,411 | 86% | 6% | 63% | 90% |
-| without guided search | ₹563 | 86% | 0% | 88% | 99% |
-| without guided search, unfamiliar item names | ₹2,924 | 97% | 14% | 65% | 89% |
+| full system | ₹242 | 96% | 0% | 92% | 100% |
+| full system, unfamiliar item names | ₹726 | 92% | 0% | 82% | 97% |
+| without guided search | ₹219 | 96% | 0% | 93% | 100% |
+| without guided search, unfamiliar item names | ₹833 | 91% | 0% | 86% | 97% |
 | true categories given | ₹0 | 100% | 0% | 96% | 100% |
-| without calibration | ₹242 | 97% | 0% | 95% | 99% |
-| without calibration, unfamiliar item names | ₹3,094 | 93% | 11% | 63% | 90% |
-| hard labels (no uncertainty) | ₹684 | 99% | 4% | 85% | 90% |
+| without calibration | ₹223 | 96% | 0% | 92% | 100% |
+| without calibration, unfamiliar item names | ₹754 | 92% | 0% | 82% | 98% |
+| hard labels (no uncertainty) | ₹503 | 99% | 2% | 85% | 92% |
 | keyword categories | ₹9,319 | 97% | 84% | 22% | 12% |
-| without 'unexplained' option | ₹926 | 84% | 0% | 69% | 98% |
-| always assume cut-everything | ₹684 | 99% | 4% | 14% | 90% |
+| without 'unexplained' option | ₹278 | 96% | 0% | 78% | 99% |
+| always assume cut-everything | ₹503 | 99% | 2% | 14% | 92% |
 
-With familiar names, calibration and guided search slightly hurt. They are kept because with unfamiliar names each one roughly halves false flags.
-With perfect line sorting the rule is almost always found, so the classifier is the part to improve next.
+With this line sorter, calibration and guided search change little: they cost a few rupees with familiar names and save some with unfamiliar ones.
+With perfect line sorting the rule is almost always found.
 
 **Compared with asking a language model.** The same 20 claims, given to qwen2.5-3b in one prompt. It is a small model that runs on a laptop.
 A frontier model would probably do much better and has not been tested.
@@ -93,16 +99,17 @@ A frontier model would probably do much better and has not been tested.
 | Method | Average rupee error | Wrong cuts caught | False flags |
 |---|---|---|---|
 | Language model alone | ₹40,789 | 100% | 100% |
-| ShortPaid | ₹2,293 | 100% | 0% |
+| ShortPaid, before the line sorter was retrained | ₹2,293 | 100% | 0% |
 
 **Sorting bill lines.** 151 hand-written lines, separate from the training generator.
 
 | Model | Accuracy | Macro F1 | Calibration error |
 |---|---|---|---|
 | keyword rules | 61% | 0.68 | 37.3% |
-| tf-idf + logistic regression | 81% | 0.86 | 6.6% |
-| fine-tuned MiniLM, uncalibrated | 85% | 0.87 | 9.6% |
-| fine-tuned MiniLM, calibrated | 85% | 0.87 | 6.6% |
+| tf-idf + logistic regression | 91% | 0.93 | 6.2% |
+| fine-tuned MiniLM, uncalibrated | 87% | 0.89 | 7.2% |
+| fine-tuned MiniLM, calibrated | 87% | 0.89 | 6.7% |
+| both combined, used by the app | 89% | 0.91 | 2.0% |
 
 **Reading bills.** Rendered bills, some in layouts held out from training.
 
@@ -146,7 +153,7 @@ The app uses the last method when a language model is on, shows the quote behind
 |---|---|---|
 | 8 wordings, first time read | 12 of 15 | 7 |
 | The same 8, read by the earlier version | 10 of 15 | 12 |
-| All 23, after fixing what they showed | 65 of 66 | 2 |
+| All 23, after fixing what they showed | 66 of 66 | 1 |
 
 The first row is the fair estimate for a policy it has not seen. The earlier version also failed with an error on two of the eight.
 
@@ -184,12 +191,13 @@ These sets are small, so one question moves a fresh score by 8 points.
 | Path | Contents |
 |---|---|
 | `shortpaid/engine.py`, `infer.py` | Exact calculator and hidden-rule inference |
-| `shortpaid/classify.py`, `layout.py` | The two trained models |
+| `shortpaid/classify.py`, `layout.py` | The trained models for sorting and reading bill lines |
+| `shortpaid/compose.py` | Builds varied bill wording for training |
 | `shortpaid/policydoc.py`, `clauses.py` | Reading a whole policy: the certificate first, then the clauses it switches on |
 | `shortpaid/rag.py`, `llm.py` | Search with citations, model adapters |
 | `shortpaid/api.py`, `web/` | FastAPI service and Next.js app |
 | `scripts/` | Data generation, training and every benchmark above |
-| `tests/` | 56 tests, including property tests on the calculator |
+| `tests/` | 100 tests, including property tests on the calculator |
 
 `.github/workflows/ci.yml` runs the tests, the web build and a rule-inference benchmark that fails if accuracy drops.
 

@@ -173,8 +173,9 @@ AMT = r"(?<![a-z])(?:rs\.?|inr|₹)\s*(\d[\d,]*)"
 PCT = r"(\d+(?:\.\d+)?|one|two|three|five|ten|fifteen|twenty)\s*(?:%|per ?cent)"
 PATTERNS = [
     ("room_cap_pct", rf"room[^.]*?{PCT}[^.]*?(?:sum insured|\bsi\b)"), ("room_cap", rf"(?:room|accommodation)[^.]*?{AMT}"),
-    ("icu_cap_pct", rf"(?:icu|intensive)[^.]*?{PCT}[^.]*?(?:sum insured|\bsi\b)"), ("icu_cap", rf"(?:icu|intensive)[^.]*?{AMT}"),
+    ("icu_cap_pct", rf"(?:icu|intensive)[^.]*?{PCT}[^.]*?(?:sum insured|\bsi\b)"), ("icu_cap", rf"{AMT}(?: (?:per|a|each) day)? (?:in|for) (?:an? |the )?(?:icu|intensive)"), ("icu_cap", rf"(?:icu|intensive)[^.]*?{AMT}"),
     ("copay_pct", rf"(?:co-?pay\w*|shall bear)[^.]*?{PCT}"), ("copay_pct", rf"{PCT}[^.]*?co-?pay"),
+    ("copay_pct", rf"{PCT}[^.]*?(?:(?:insured|policyholder|member|your)\w*(?: person)?(?:['’]s)? own share|(?:payable|paid|borne) by (?:the |an? )?(?:insured|policyholder|member|you\b))"),
     ("deductible", rf"deductible[^.]*?{AMT}"), ("deductible", rf"first\s*{AMT}"), ("sublimit", rf"(?:surgery|treatment|cataract|sub-?limit)[^.]*?{AMT}"),
 ]
 

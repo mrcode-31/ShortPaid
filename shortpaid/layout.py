@@ -20,7 +20,7 @@ NUM = re.compile(r"^(?:rs\.?|₹|inr)?\s*-?\d[\d,]*(?:\.\d+)?/?-?$", re.I)
 DATE = re.compile(r"^\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}$")
 PAYMENT = re.compile(r"received|less ?adv|\badv\b|\b(receipt|advance|deposit|paid|refund\w*|balance|due|net (?:provisional|payable|amount)|amount in words|rupees only)\b", re.I)
 TOTAL_LINE = re.compile(r"\b(total|gross|net|payable|bill amount|bill value)", re.I)
-TOTAL_NAME = re.compile(r"\b(?:grand|bill|invoice|gross|net|final|claim|hospital)\s*(?:total|value|amount|charges?)\b|\btotal\b|\bamount (?:payable|chargeable|claimed)\b", re.I)
+TOTAL_NAME = re.compile(r"\b(?:grand|bill|invoice|gross|net|final|claim|hospital)\s*(?:total|value|amount|charges?)\b|\btotal\b|\bamount (?:payable|chargeable|claimed)\b|\ball\s?together\b|\bto pay\b", re.I)
 RATE = r"(?:rs\.?|inr|₹)?\s*(\d[\d,]*(?:\.\d+)?)"
 UNITS = r"(?:days?|nights?|units?|nos?\.?|hours?|hrs?|visits?|sessions?|shifts?|times?|pcs|qty)"
 TIMES = re.compile(rf"\b(\d{{1,4}}(?:\.\d+)?)\s*(?:{UNITS}\s*(?:x|×|@|at|of|\*)|x|×|@|\*)\s*{RATE}", re.I)          # "5 days at ₹4,400", "5 x 4400"
@@ -334,6 +334,30 @@ def _runs(amt, backwards=False):
     return tuple(len(amt) - 1 - i for i in out) if backwards else tuple(out)
 
 
+def receipt_rows(words):
+    """A till-receipt bill prints the name on one line and "4 nos. at Rs 3,000 ... 12,000" on the next.
+    Used only when the rows prove themselves: every one multiplies out, and they add up to a number printed below them.
+    Returns (rows, total), or None for any other bill."""
+    lines = []
+    for w in sorted(words, key=lambda w: w[1][1] + w[1][3]):
+        m, h = (w[1][1] + w[1][3]) / 2, w[1][3] - w[1][1]
+        if not lines or m - lines[-1][0] > max(h * .5, 2):
+            lines.append((m, []))
+        lines[-1][1].append(w)
+    lines = [(m, " ".join(w[0] for w in sorted(ws, key=lambda w: w[1][0]))) for m, ws in lines]
+    rows, last = [], 0
+    for k in range(1, len(lines)):
+        m = re.match(rf"^(\d{{1,4}}(?:\.\d+)?)\s*(?:{UNITS}\.?)?\s*(?:x|×|@|at|\*)\s*{RATE}\s+(?:rs\.?|₹|inr)?\s*(\d[\d,]*(?:\.\d+)?)(?:\s*/-)?$", lines[k][1].strip(), re.I)
+        if m and re.search(r"[A-Za-z]{3}", lines[k - 1][1]):
+            qty, rate, amount = to_number(m[1]), to_number(m[2]), to_number(m[3])
+            if qty and rate and amount and abs(qty * rate - amount) <= 1:
+                rows.append({"desc": lines[k - 1][1].strip(), "qty": qty, "rate": rate, "amount": amount, "y": lines[k][0], "conf": 1.0, "x": 0, "line": lines[k - 1][1], "section": None})
+                last = k
+    s = sum(r["amount"] for r in rows)
+    after = [v for _, t in lines[last + 1:] for w in t.split() if NUM.match(w) and (v := to_number(w))]
+    return (rows, s) if len(rows) >= 3 and any(abs(v - s) <= 1 for v in after) else None
+
+
 def fold_totals(rows, totals):
     """Find rows that repeat others: a category total printed above its breakdown, or a subtotal below it.
     Returns (rows without them, the repeats, the printed total they agree with)."""
@@ -543,6 +567,10 @@ def read_bill(data: bytes, filename="", tagger=None, check=True):
 
 
 def parse_pages(pages, tagger, check=True):
+    if tagger and (hit := receipt_rows([(w, (b[0], b[1] + 1000 * n, b[2], b[3] + 1000 * n)) for n, ws in enumerate(pages) for w, b in ws])):
+        rows, total = hit
+        rows, info = reconcile(rows, total)
+        return rows, {**info, "category_totals": [], "not_charges": []}
     rows, paid, totals, marks = [], [], [], []
     for ws in pages:
         ws = reading_order(ws)

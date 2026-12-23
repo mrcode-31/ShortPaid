@@ -6,6 +6,7 @@ taken are removed before any rule is read. A rule that holds only in some cases 
 """
 from __future__ import annotations
 
+import itertools
 import re
 from collections import Counter
 from datetime import date, datetime
@@ -21,8 +22,8 @@ INSURERS = {
     "Oriental": r"oriental insurance co", "United India": r"united india insurance"}
 DAY = r"(\d{1,2}[/.-](?:\d{1,2}|[A-Za-z]{3,9})[/.-]\d{4}|\d{1,2}(?:st|nd|rd|th)? [A-Za-z]{3,9},? \d{4})"
 PERIOD = r"(?:period of (?:insurance|cover(?:age)?)|(?:policy|insurance|cover(?:age)?|risk) period|validity(?: period)?|term of (?:policy|cover|insurance))"
-STARTS = rf"(?:policy commencement|commencement date|(?:policy|cover(?:age)?|risk|insurance) (?:start|starts|commences|inception|begins|effective)|start date|date of (?:commencement|inception)|inception date|effective (?:date|from)|valid from|in(?:surance|sured| force) from|{PERIOD})"
-ENDS = r"(?:policy expiry|expiry date|date of expiry|end date|valid (?:until|till|up ?to)|(?:policy|cover(?:age)?|risk|insurance) (?:end|ends|expires|expiry))"
+STARTS = rf"(?:policy commencement|commencement date|(?:policy|cover(?:age)?|risk|insurance) (?:start|starts|commences|inception|begins|effective)|start date|date of (?:commencement|inception)|inception date|effective (?:date|from)|valid from|(?:commences|begins|starts|effective)(?: on| from)|in(?:surance|sured| force) from|{PERIOD})"
+ENDS = r"(?:policy expiry|expiry date|date of expiry|end date|valid (?:until|till|up ?to)|(?:expires|ends) on|to midnight of|(?:policy|cover(?:age)?|risk|insurance) (?:end|ends|expires|expiry))"
 TREATMENT = re.compile(r"cataract|hernia|hysterectomy|uterus|knee|\bhip\b|joint|gall|cholecyst|dialysis|stone|lithotrip|piles|h(?:a)?emorrhoid|fissure|fistula|maternity|delivery|caesarean|cesarean|append[ie]c|angioplast|bypass|cardiac|heart|"
                        r"tonsil|sinus|thyroid|prostate|chemotherap|radiotherap|cancer|stroke|spine|spinal|disc\b|varicose|hydrocele|fracture|ligament|arthroscop|transplant|psychiatr|mental|robotic|stem cell|dengue|malaria|\beye\b|\bear\b", re.I)
 RUPEES = r"(?:inr|rs\.?|₹)"
@@ -30,7 +31,7 @@ OPTION = re.compile(r"^(?:\d{1,2}\.\s*)?([A-Za-z][^:\n]{2,70}?)\$?\s*[-:]?\s*\b(
 HEADING = re.compile(r"^(\d{1,2}(?:\.\d{1,2})*)\.?\s+([A-Z].{2,80})$")
 ITEM = re.compile(r"^(?:\(?[a-z]{1,4}\)|[a-z]\.|[ivx]{1,4}\.|\d{1,2}(?:\.\d{1,2})*[.)]|\d{1,2}(?:\.\d{1,2})+|[•♦●▪*]|note:|section )\s*", re.I)
 STRONG = r"pro-?rat|\bratio\b|rateabl|associated? medical|room rent[^.]*\d|co-?pay[^.]*\d|deductible[^.]*\d|sub-?limit|expenses not covered|non-?medical|non-?payable"
-CUE = re.compile(STRONG + r"|room rent|\broom\b[^.]{0,40}\d+(?:\.\d+)?\s*%|room,? boarding|(?:costl|dear|expensive)\w*[^.]{0,20}room|room[^.]{0,30}(?:costl|dearer|more)|room type|single (?:private )?room|proportion|co-?pay|deductible|intensive care|\bicu\b|consumables|annexure i\b|sum insured per day", re.I)
+CUE = re.compile(STRONG + r"|room rent|\broom\b[^.]{0,40}\d+(?:\.\d+)?\s*%|room,? boarding|(?:costl|dear|expensive)\w*[^.]{0,20}room|room[^.]{0,30}(?:costl|dearer|more)|room type|single (?:private )?room|proportion|co-?pay|deductible|intensive care|\bicu\b|consumables|annexure i\b|sum insured per day|same (?:percentage|proportion|share)|own share|(?:room|accommodation|rent)[^.]{0,40}above", re.I)
 SPECIAL = re.compile(r"higher room|room category|\bages?\b|aged|years|senior|non-?network|outside|zone|\bcit(?:y|ies)\b|\btier|re-?im|cataract|opted|choose|\boption|range of|depending|network|volunt|opting|treatment (?:for|of)|\b(?:silver|gold|platinum|diamond)\b|\d\s*%?\s*(?:/|or)\s*\d+(?:\.\d+)?\s*%", re.I)
 NO_ROOM_LIMIT = re.compile(r"room (?:rent|type|category)(?: capping| limit)?\s*[-:]?\s*(?:is )?(?:covered )?(?:up to\s+(?:the )?(?:base )?sum\b(?: insured)?|at actuals?|no (?:limit|cap(?:ping)?|sub-?limit|restriction)|any room)"
                            r"|no (?:limit|cap(?:ping)?|sub-?limit|restriction) (?:on|for) room(?: rent)?", re.I)
@@ -66,6 +67,12 @@ def certificate(text: str) -> dict:
         m = re.search(rx, text, re.I)
         if m and _day(m[1]):
             out[name] = _day(m[1])
+    if "starts" not in out:                                          # whatever the labels say, two dates a year apart on the first page are the period
+        days = [d for d in map(_day, re.findall(DAY, text[:1500])) if d]
+        for a, b in itertools.combinations(sorted(set(days)), 2):
+            if 363 <= (b - a).days <= 366:
+                out["starts"], out["ends"] = a, b
+                break
     # A wording on its own lists the sums on sale, not the one bought. A certificate has the policy dates.
     best = ([s for s in sums if s[0]] or sums) if "starts" in out or len(text) < 3000 else []
     if best and (best[0][0] or len({s[1] for s in best}) == 1):      # several different sums and none marked as the base: ask the person
@@ -76,10 +83,19 @@ def certificate(text: str) -> dict:
         out["insurer"] = top[0][0]
     for raw in text.splitlines():
         line = raw.strip()
-        if m := OPTION.match(line):
+        if m := re.match(rf"^(?:[A-Z\d]{{1,2}}\s*[:.)]\s*)?([A-Za-z][A-Za-z \-/]{{4,60}}?)\s+(yes|no|opted|not opted)\s+(-|–|nil|(\d{{1,2}})\s*%|{RUPEES}\s*([\d,]+))$", line, re.I):      # option, chosen or not, value
+            taken = m[2].lower() in ("opted", "yes")
+            out["options"].setdefault(_key(m[1]), {"name": m[1].strip(" -:"), "taken": taken, "quote": line})
+            if f := "copay_pct" if re.search(r"co-?pay", m[1], re.I) else "deductible" if re.search("deductible", m[1], re.I) else None:
+                v = m[4] if f == "copay_pct" else m[5]
+                if v or not taken:
+                    out["terms"].setdefault(f, {"value": float(v.replace(",", "")) if taken else 0.0, "quote": line})
+        elif m := OPTION.match(line):
             out["options"].setdefault(_key(m[1]), {"name": m[1].strip(" -:"), "taken": m[2].lower() in ("opted", "yes"), "quote": line})
         elif m := re.match(r"^(?:\d{1,2}\.\s*)?((?:(?:voluntary|compulsory|mandatory|basic|standard|policy) )?co-?pay(?:ment)?(?: (?:percentage|chosen|selected|opted))?)\s*[-:]?\s*(?:opted|yes)?\s*[-:,]?\s*(\d{1,2})\s*(?:%|per ?cent)(?:,? (?:on|of|for) (?:all|each|every|any)(?: and every)?(?: admissible)? claims?)?$", line, re.I):
             out["terms"].setdefault("copay_pct", {"value": float(m[2]), "quote": line})
+        elif "starts" in out and (m := re.match(r"^(?:[a-z]+ ){0,3}co-?pay(?:ment)?(?: [a-z]+){0,5}\s*[-:]?\s*(\d{1,2})\s*%$", line, re.I)) and not re.search(r"\bif\b|zone|age|senior|above|network|room|\bno\b|\bnot\b", line, re.I):
+            out["terms"].setdefault("copay_pct", {"value": float(m[1]), "quote": line})
         elif m := re.match(rf"^(?:\d{{1,2}}\.\s*)?((?:annual |aggregate |voluntary |compulsory |chosen )*deductible(?: (?:chosen|opted|amount|per year|per claim))?)\s*[-:]?\s*(?:opted|yes)?\s*[-:,]?\s*{RUPEES}\s*([\d,]+)$", line, re.I):
             out["terms"].setdefault("deductible", {"value": float(m[2].replace(",", "")), "quote": line})
     for k, o in out["options"].items():
@@ -191,8 +207,8 @@ def room_scope(passage_list, text):
             about = " ".join(parts[max(i - 1, 0):i + 2])
             if clauses.NOT_ROOM.search(x) or not re.search(r"room|accommodat|\brent|tariff|\b\d\.\d", about, re.I) or not re.search(DEARER + "|differen|extra|excess|associated? medical", about, re.I):
                 continue
-            rest = " ".join(parts[i:i + 2])                          # this sentence and the one that qualifies it
-            none = re.search(r"\b(?:no|not|without|never|nor)\b[^.]{0,50}(?:proportion|pro-?rat|reduc|deduct)[^.]{0,60}|(?:nothing else|other charges)[^.]{0,40}(?:reduced|affected|cut)|(?:other|remaining|rest)[^.]{0,60}(?:unaffected|in full|at actuals|without)", rest, re.I)
+            rest = ". ".join(parts[i:i + 2])                          # this sentence and the one that qualifies it
+            none = re.search(r"\b(?:no|not|without|never|nor)\b[^.]{0,50}(?:proportion|pro-?rat|reduc|deduct)[^.]{0,60}|(?:nothing else|other charges)[^.]{0,40}(?:reduced|affected|cut|chang)|(?:other|remaining|rest)[^.]{0,60}(?:unaffected|in full|at actuals|without)", rest, re.I)
             only = re.search(r"(?:only|just|merely)[^.]{0,30}(?:differen|excess|extra|additional)[^.]{0,30}(?:rent|room|tariff)|(?:differen|excess|extra)[^.]{0,40}(?:rent|tariff)[^.]{0,40}\bonly\b|(?:bear|pay|borne|paid)[^.]{0,30}(?:differen|excess|extra)[^.]{0,30}(?:rent|room|tariff)", rest, re.I)
             if re.search(r"differential billing", x, re.I) and not re.search(SHARE + "[^.]*paid|payable", x, re.I):
                 none = None                                          # "not applied in hospitals without differential billing" is an exception, not the rule

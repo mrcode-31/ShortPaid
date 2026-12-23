@@ -34,7 +34,7 @@ def run(args):
             pass
         elif name == "without calibration":
             c = lines_with(c, clf.probs(t, calibrated=False))
-        elif name.endswith("unfamiliar item names"):   # wording from the hand-written final test, which the classifier gets 85% right
+        elif name.endswith("unfamiliar item names"):   # wording from the hand-written final test, separate from training
             g = np.random.default_rng(s); t = [str(g.choice(HARD[k])) for k in d["cats"]]
             c = c.model_copy(update={"lines": [x.model_copy(update={"description": w}) for x, w in zip(c.lines, t)]}); c = lines_with(c, clf.probs(t, calibrated=not name.startswith("without calibration")))
         elif name == "hard labels (no uncertainty)":

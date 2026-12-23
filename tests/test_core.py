@@ -314,3 +314,14 @@ def test_a_column_of_amounts_votes_together():
     probs[range(12), [layout.TAGS.index(t) for t in tag]] = 1
     layout._vote_by_column(words, probs, tag)
     assert tag == ["RATE", "AMOUNT"] * 6
+
+
+def test_till_receipt_with_the_amount_under_the_name():
+    items = [("Bed near door", 2, 900), ("Ward care", 2, 250), ("Zeta 40", 6, 12)]
+    ws, y = [], 100
+    for name, q, p in items:
+        ws += _put(y, name) + _put(y + 14, f"{q} nos. at Rs {p}.00") + _put(y + 14, f"{q * p:.2f}", 700)
+        y += 34
+    rows, total = layout.receipt_rows(ws + _put(y, "TO PAY") + _put(y, "2372.00", 700))
+    assert [(r["desc"], r["qty"], r["amount"]) for r in rows] == [(n, q, q * p) for n, q, p in items] and total == 2372
+    assert layout.receipt_rows(ws + _put(y, "TO PAY") + _put(y, "9999.00", 700)) is None      # the sum proves it, or it is not used

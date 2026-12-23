@@ -2,13 +2,13 @@
  "claims": 200,
  "versions": {
   "full system": {
-   "mean_rupee_error": 687,
-   "median_rupee_error": 5,
-   "wrong_cuts_caught": 0.856,
+   "mean_rupee_error": 242,
+   "median_rupee_error": 1,
+   "wrong_cuts_caught": 0.955,
    "false_flags": 0.0,
-   "says_cannot_tell": 0.075,
+   "says_cannot_tell": 0.025,
    "range_contains_truth": 1.0,
-   "right_reason": 0.838,
+   "right_reason": 0.919,
    "right_reason_by_error": {
     "cut_everything": [
      1.0,
@@ -27,7 +27,7 @@
      17
     ],
     "line_dropped": [
-     0.45,
+     0.85,
      20
     ],
     "cut_icu_too": [
@@ -35,37 +35,37 @@
      9
     ],
     "unexplained": [
-     0.7,
+     0.75,
      20
     ]
    }
   },
   "full system, unfamiliar item names": {
-   "mean_rupee_error": 3411,
-   "median_rupee_error": 141,
-   "wrong_cuts_caught": 0.865,
-   "false_flags": 0.056,
-   "says_cannot_tell": 0.08,
-   "range_contains_truth": 0.9,
-   "right_reason": 0.631
+   "mean_rupee_error": 726,
+   "median_rupee_error": 14,
+   "wrong_cuts_caught": 0.919,
+   "false_flags": 0.0,
+   "says_cannot_tell": 0.025,
+   "range_contains_truth": 0.97,
+   "right_reason": 0.82
   },
   "without guided search": {
-   "mean_rupee_error": 563,
-   "median_rupee_error": 4,
-   "wrong_cuts_caught": 0.856,
+   "mean_rupee_error": 219,
+   "median_rupee_error": 1,
+   "wrong_cuts_caught": 0.955,
    "false_flags": 0.0,
-   "says_cannot_tell": 0.08,
-   "range_contains_truth": 0.99,
-   "right_reason": 0.883
+   "says_cannot_tell": 0.025,
+   "range_contains_truth": 1.0,
+   "right_reason": 0.928
   },
   "without guided search, unfamiliar item names": {
-   "mean_rupee_error": 2924,
-   "median_rupee_error": 99,
-   "wrong_cuts_caught": 0.973,
-   "false_flags": 0.135,
+   "mean_rupee_error": 833,
+   "median_rupee_error": 16,
+   "wrong_cuts_caught": 0.91,
+   "false_flags": 0.0,
    "says_cannot_tell": 0.04,
-   "range_contains_truth": 0.89,
-   "right_reason": 0.649
+   "range_contains_truth": 0.97,
+   "right_reason": 0.856
   },
   "true categories given": {
    "mean_rupee_error": 0,
@@ -77,30 +77,30 @@
    "right_reason": 0.955
   },
   "without calibration": {
-   "mean_rupee_error": 242,
-   "median_rupee_error": 0,
-   "wrong_cuts_caught": 0.973,
+   "mean_rupee_error": 223,
+   "median_rupee_error": 1,
+   "wrong_cuts_caught": 0.955,
    "false_flags": 0.0,
-   "says_cannot_tell": 0.015,
-   "range_contains_truth": 0.99,
-   "right_reason": 0.946
+   "says_cannot_tell": 0.025,
+   "range_contains_truth": 1.0,
+   "right_reason": 0.919
   },
   "without calibration, unfamiliar item names": {
-   "mean_rupee_error": 3094,
-   "median_rupee_error": 87,
-   "wrong_cuts_caught": 0.928,
-   "false_flags": 0.112,
-   "says_cannot_tell": 0.08,
-   "range_contains_truth": 0.9,
-   "right_reason": 0.631
+   "mean_rupee_error": 754,
+   "median_rupee_error": 13,
+   "wrong_cuts_caught": 0.919,
+   "false_flags": 0.0,
+   "says_cannot_tell": 0.025,
+   "range_contains_truth": 0.975,
+   "right_reason": 0.82
   },
   "hard labels (no uncertainty)": {
-   "mean_rupee_error": 684,
+   "mean_rupee_error": 503,
    "median_rupee_error": 0,
    "wrong_cuts_caught": 0.991,
-   "false_flags": 0.045,
+   "false_flags": 0.022,
    "says_cannot_tell": 0.0,
-   "range_contains_truth": 0.9,
+   "range_contains_truth": 0.925,
    "right_reason": 0.847
   },
   "keyword categories": {
@@ -113,21 +113,21 @@
    "right_reason": 0.216
   },
   "without 'unexplained' option": {
-   "mean_rupee_error": 926,
-   "median_rupee_error": 5,
-   "wrong_cuts_caught": 0.838,
+   "mean_rupee_error": 278,
+   "median_rupee_error": 0,
+   "wrong_cuts_caught": 0.955,
    "false_flags": 0.0,
-   "says_cannot_tell": 0.085,
-   "range_contains_truth": 0.975,
-   "right_reason": 0.694
+   "says_cannot_tell": 0.025,
+   "range_contains_truth": 0.99,
+   "right_reason": 0.775
   },
   "always assume cut-everything": {
-   "mean_rupee_error": 684,
+   "mean_rupee_error": 503,
    "median_rupee_error": 0,
    "wrong_cuts_caught": 0.991,
-   "false_flags": 0.045,
+   "false_flags": 0.022,
    "says_cannot_tell": 0.0,
-   "range_contains_truth": 0.9,
+   "range_contains_truth": 0.925,
    "right_reason": 0.144
   }
  },

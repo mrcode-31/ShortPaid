@@ -132,3 +132,20 @@ Ambulance up to Rs. 2,000
 """ + "Other text here.\n" * 400)
     assert (values(r)["sum_insured"], values(r)["copay_pct"], r["starts"].isoformat(), r["ends"].isoformat()) == (600000, 15, "2024-06-01", "2025-05-31")
     assert [(x["name"], x["value"]) for x in r["limits"]] == [("Cataract surgery", 40000)] and "sublimit" not in r["terms"]
+
+
+def test_option_table_and_unlabelled_period():
+    c = policydoc.certificate("Runs from 04/06/2024 to midnight of 03/06/2025\nSum Insured (Rs) 6,00,000\nOption Chosen? Value\nB: Yearly deductible No -\nD: Co-payment on every claim Yes 15%\n")
+    assert c["terms"]["sum_insured"]["value"] == 600000 and c["terms"]["copay_pct"]["value"] == 15 and c["terms"]["deductible"]["value"] == 0
+    assert str(c["starts"]) == "2024-06-04" and str(c["ends"]) == "2025-06-03"
+    c = policydoc.certificate("Issued 01/05/2024\nCover 04/06/2024, 03/06/2025\nSum insured Rs. 6,00,000")      # no usual label, so the two dates a year apart
+    assert str(c["starts"]) == "2024-06-04"
+    assert "copay_pct" not in policydoc.certificate("Policy start date 04/06/2024\nCo-payment outside your zone 20%")["terms"]
+
+
+@pytest.mark.parametrize("text,field,value", [
+    ("Of every claim, ten per cent (10%) is the policyholder's own share.", "copay_pct", 10),
+    ("We pay up to Rs. 4,000 a day in a ward and up to Rs. 9,000 a day in intensive care.", "icu_cap", 9000)])
+def test_number_before_the_word_it_belongs_to(text, field, value):
+    from shortpaid.clauses import extract_patterns
+    assert extract_patterns(text)[field]["value"] == value

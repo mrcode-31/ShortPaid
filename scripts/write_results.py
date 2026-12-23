@@ -19,12 +19,13 @@ clauses = {"tests": tests, "models": {label(p): p["row"] for p in parts}}
 c, f, g = load("claims.json"), load("classifier.json"), load("rag.json")
 lm, us = load("parts/llm_baseline.json"), load("parts/llm_baseline_ours.json")
 w = load("policies.json")
-md = f"""**Whole claims, from upload to answer.** Two sets of 24 invented claims with invented policies and hand-written bills in 12 designs, some scanned or photographed. None of the item names are in the training lists.
+md = f"""**Whole claims, from upload to answer.** Three sets of 24 invented claims with invented policies and hand-written bills in 18 designs, some scanned or photographed. None of the item names are in the training lists.
 A claim is right when the verdict is right and any amount is within 2% or ₹100. "Upload only" accepts whatever the app read, without the check it asks for.
 
 {table(["Set", "Upload only", "Bill lines and policy rules corrected", "Line types corrected too", "Bills read perfectly"], [[k, *(f"{v[x]} of {v['claims']}" for x in ("upload_only", "lines_and_rules_corrected", "types_corrected_too", "bills_read_perfectly"))] for k, v in load("unseen.json").items()])}
 
-The calculation and the rule search are right once the inputs are right. Misread policy wording and wrongly sorted bill lines cause the rest, so check both before relying on a result.
+Only a first run is a fair score, because each set was then used to find bugs. The scores after the fixes show the bugs are gone, not how the app will do on the next policy.
+Policy wording is the weak point: on the third set's first run only 3 of 8 new policies were read without a mistake. Check the policy rules the page shows before relying on a result.
 
 **Finding wrong deductions.** {c['claims']} generated claims, {c['wrong_cuts']} with a planted error and {c['correct_claims']} settled correctly.
 "Unfamiliar item names" uses wording the classifier never saw, and is the better guide to real use.
@@ -32,13 +33,13 @@ The calculation and the rule search are right once the inputs are right. Misread
 {table(["Version", "Average rupee error", "Wrong cuts caught", "False flags", "Right reason", "Range holds the truth"],
        [[k, f"₹{v['mean_rupee_error']:,}", pct(v['wrong_cuts_caught']), pct(v['false_flags']), pct(v['right_reason']), pct(v['range_contains_truth'])] for k, v in c['versions'].items()])}
 
-With familiar names, calibration and guided search slightly hurt. They are kept because with unfamiliar names each one roughly halves false flags.
-With perfect line sorting the rule is almost always found, so the classifier is the part to improve next.
+With this line sorter, calibration and guided search change little: they cost a few rupees with familiar names and save some with unfamiliar ones.
+With perfect line sorting the rule is almost always found.
 
 **Compared with asking a language model.** The same {lm['claims']} claims, given to {lm['model']} in one prompt. It is a small model that runs on a laptop.
 A frontier model would probably do much better and has not been tested.
 
-{table(["Method", "Average rupee error", "Wrong cuts caught", "False flags"], [[k, f"₹{v['mean_rupee_error']:,}", pct(v['wrong_cuts_caught']), pct(v['false_flags'])] for k, v in (("Language model alone", lm), ("ShortPaid", us))])}
+{table(["Method", "Average rupee error", "Wrong cuts caught", "False flags"], [[k, f"₹{v['mean_rupee_error']:,}", pct(v['wrong_cuts_caught']), pct(v['false_flags'])] for k, v in (("Language model alone", lm), ("ShortPaid, before the line sorter was retrained", us))])}
 
 **Sorting bill lines.** {f['final_test_lines']} hand-written lines, separate from the training generator.
 

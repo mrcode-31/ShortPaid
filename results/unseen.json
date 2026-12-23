@@ -83,5 +83,90 @@
    67,
    72
   ]
+ },
+ "First set, after the policy and sorting work": {
+  "claims": 24,
+  "upload_only": 22,
+  "lines_and_rules_corrected": 21,
+  "types_corrected_too": 24,
+  "bills_read_perfectly": 24,
+  "correct_claims": 8,
+  "wrongly_flagged": 0,
+  "line_types_right": [
+   339,
+   353
+  ],
+  "policy_rules_right": [
+   72,
+   72
+  ]
+ },
+ "Second set, after the policy and sorting work": {
+  "claims": 24,
+  "upload_only": 22,
+  "lines_and_rules_corrected": 22,
+  "types_corrected_too": 24,
+  "bills_read_perfectly": 24,
+  "correct_claims": 8,
+  "wrongly_flagged": 1,
+  "line_types_right": [
+   340,
+   355
+  ],
+  "policy_rules_right": [
+   72,
+   72
+  ]
+ },
+ "Third set, by the version before that work": {
+  "claims": 24,
+  "upload_only": 7,
+  "lines_and_rules_corrected": 15,
+  "types_corrected_too": 24,
+  "bills_read_perfectly": 20,
+  "correct_claims": 8,
+  "wrongly_flagged": 3,
+  "line_types_right": [
+   261,
+   320
+  ],
+  "policy_rules_right": [
+   60,
+   72
+  ]
+ },
+ "Third set, first run (the fair score)": {
+  "claims": 24,
+  "upload_only": 7,
+  "lines_and_rules_corrected": 22,
+  "types_corrected_too": 24,
+  "bills_read_perfectly": 20,
+  "correct_claims": 8,
+  "wrongly_flagged": 4,
+  "line_types_right": [
+   295,
+   320
+  ],
+  "policy_rules_right": [
+   63,
+   72
+  ]
+ },
+ "Third set, after the fixes it led to": {
+  "claims": 24,
+  "upload_only": 21,
+  "lines_and_rules_corrected": 22,
+  "types_corrected_too": 24,
+  "bills_read_perfectly": 24,
+  "correct_claims": 8,
+  "wrongly_flagged": 0,
+  "line_types_right": [
+   295,
+   320
+  ],
+  "policy_rules_right": [
+   72,
+   72
+  ]
  }
 }
