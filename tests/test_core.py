@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from hypothesis import given, settings, strategies as st
 
-from shortpaid import clauses, rulebook
+from shortpaid import clauses, layout, rulebook
 from shortpaid.domain import CATS, BillLine, Claim, Policy
 from shortpaid.engine import ROOM_RULES, Rule, calculate, rule_for
 from shortpaid.infer import infer
@@ -120,3 +120,69 @@ def test_percent_limit_in_rupee_field_is_moved_and_gaps_are_filled():
     wording = q + ". A co-payment of 10% applies."
     got = clauses.fill_gaps({"room_cap_pct": {"value": 1.0, "quote": q}}, wording)
     assert got["copay_pct"]["value"] == 10 and "room_cap" not in got
+
+
+def summary_bill():
+    """A one-page provisional bill: category totals above their items, a payment, a net amount and page numbers in the notes."""
+    from shortpaid import billgen as B
+    p = B.Page()
+    for y, t in ((40, "Provisional hospital bill"), (60, "Example Care Hospital, Sector 1, Delhi"), (90, "Mr. Test Patient"), (105, "IP No. 26/11111 | Reg. No. 22222"),
+                 (120, "Admission 03 Nov 2024, 1:15 PM Discharge 05 Nov 2024, 3:40 PM")):
+        p.put(30, y, t, "Helvetica", 9)
+    y = 160
+    p.put(36, y, "Particulars", "Helvetica-Bold", 9)
+    p.put(560, y, "Amount (INR)", "Helvetica-Bold", 9, align="right")
+    lines = [("Registration fees", "600.00", 0), ("Cardiac & vascular", "1,87,500.00", 1), ("Coronary angiography", "22,500.00", 2), ("Coronary angioplasty (PTCA)", "1,65,000.00", 2),
+             ("TPA processing charge", "750.00", 0), ("Implant charges", "68,200.00", 1), ("Implant charge 1", "31,000.00", 2), ("Implant charge 2", "37,200.00", 2)]
+    for text, amount, kind in lines:
+        y += 22
+        font = "Helvetica-Bold" if kind == 1 else "Helvetica"
+        p.put(50 if kind == 2 else 36, y, text, font, 9)
+        p.put(560, y, amount, font, 9, align="right")
+    for text, amount in (("Total bill amount", "2,57,050.00"), ("Amount received on provisional bill", "15,000.00"), ("Net provisional amount", "2,42,050.00")):
+        y += 26
+        p.put(36, y, text, "Helvetica-Bold", 10)
+        p.put(560, y, amount, "Helvetica-Bold", 10, align="right")
+    for text in ("Net amount in words Two lakh forty-two thousand fifty rupees only.", "Source Provisional bill dated 05 Nov 2024, packet page 3. Category totals include the indented items.",
+                 "The insurer authorization and separate receipts are summarized on page 2.", "Transcription for testing, not a hospital-issued invoice. 1 / 3"):
+        y += 18
+        p.put(30, y, text, "Helvetica", 8)
+    return p
+
+
+SUMMARY_ITEMS = [("Registration fees", 600), ("Coronary angiography", 22500), ("Coronary angioplasty (PTCA)", 165000), ("TPA processing charge", 750), ("Implant charge 1", 31000), ("Implant charge 2", 37200)]
+
+
+@pytest.mark.parametrize("scan", [False, True])
+def test_category_totals_payments_and_page_numbers_are_not_charges(tmp_path, scan):
+    from shortpaid import billgen as B
+    B.to_pdf([summary_bill()], tmp_path / "b.pdf")
+    if scan:
+        import pypdfium2
+        pypdfium2.PdfDocument(tmp_path / "b.pdf")[0].render(scale=2.5).to_pil().convert("RGB").save(tmp_path / "b.png")
+    rows, info = layout.read_bill((tmp_path / ("b.png" if scan else "b.pdf")).read_bytes(), tagger=layout.LayoutTagger())
+    assert [r["amount"] for r in rows] == [a for _, a in SUMMARY_ITEMS]
+    assert info["matches"] and info["total"] == 257050
+    assert [c["amount"] for c in info["category_totals"]] == [187500, 68200]
+    if not scan:
+        assert [r["desc"] for r in rows] == [d for d, _ in SUMMARY_ITEMS]
+
+
+def test_two_equal_charges_are_kept():
+    rows = [{"desc": d, "amount": a, "x": 0} for d, a in (("Dressing", 500.0), ("Injection", 500.0), ("Room", 4000.0))]
+    assert len(layout.fold_totals(rows, [5000.0])[0]) == 3      # the bill adds up as it stands
+    assert len(layout.fold_totals(rows, [])[0]) == 3            # no total to check against, so nothing is dropped
+
+
+def test_many_category_totals_and_a_single_item_subtotal():
+    rows = [r for k in range(12) for r in ({"desc": f"Group {k}", "amount": 300.0 + 2 * k, "x": 0}, {"desc": f"a{k}", "amount": 100.0 + k, "x": 14}, {"desc": f"b{k}", "amount": 200.0 + k, "x": 14})]
+    kept, repeats, _ = layout.fold_totals(rows, [round(12 * 300 + 2 * 66, 2)])
+    assert len(kept) == 24 and all(r["desc"].startswith("Group") for r in repeats)
+    kept, *_ = layout.fold_totals([{"desc": "ECG", "amount": 400.0, "x": 0}, {"desc": "Sub Total", "amount": 400.0, "x": 0}, {"desc": "Room", "amount": 900.0, "x": 0}], [1300.0])
+    assert [r["desc"] for r in kept] == ["ECG", "Room"]
+
+
+def test_procedures_are_not_tests():
+    from shortpaid.classify import LABELS, LineClassifier
+    p = LineClassifier().probs(["Coronary angioplasty (PTCA)", "Coronary angiography", "Implant charge 1"])
+    assert [LABELS[i] for i in p.argmax(1)] == ["ot", "diagnostic", "implant"]

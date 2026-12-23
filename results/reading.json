@@ -2,67 +2,92 @@
  "digital, unseen layouts": {
   "text heuristic": {
    "bills": 60,
-   "line_precision": 0.8532,
-   "line_recall": 0.9029,
+   "line_precision": 0.8612,
+   "line_recall": 0.9098,
    "bills_perfect": 0.0,
    "seconds_per_bill": 0.001
   },
   "layout model": {
    "bills": 60,
-   "line_precision": 0.9792,
-   "line_recall": 0.9778,
-   "bills_perfect": 0.733,
-   "seconds_per_bill": 0.351
+   "line_precision": 0.9887,
+   "line_recall": 0.9887,
+   "bills_perfect": 0.817,
+   "seconds_per_bill": 0.111
   },
   "LayoutLMv3 (comparison)": {
    "bills": 60,
    "line_precision": 1.0,
    "line_recall": 1.0,
    "bills_perfect": 1.0,
-   "seconds_per_bill": 0.467
+   "seconds_per_bill": 0.564
   }
  },
  "digital, familiar layouts": {
   "text heuristic": {
    "bills": 30,
-   "line_precision": 0.8333,
-   "line_recall": 0.8762,
+   "line_precision": 0.8422,
+   "line_recall": 0.8845,
    "bills_perfect": 0.0,
    "seconds_per_bill": 0.001
   },
   "layout model": {
    "bills": 30,
-   "line_precision": 0.993,
-   "line_recall": 0.993,
-   "bills_perfect": 0.833,
-   "seconds_per_bill": 0.124
+   "line_precision": 0.9973,
+   "line_recall": 0.9959,
+   "bills_perfect": 0.933,
+   "seconds_per_bill": 0.099
   },
   "LayoutLMv3 (comparison)": {
    "bills": 30,
    "line_precision": 1.0,
    "line_recall": 1.0,
    "bills_perfect": 1.0,
-   "seconds_per_bill": 0.448
+   "seconds_per_bill": 0.325
+  }
+ },
+ "digital, category totals, unseen layouts": {
+  "text heuristic": {
+   "bills": 60,
+   "line_precision": 0.5951,
+   "line_recall": 0.9028,
+   "bills_perfect": 0.0,
+   "seconds_per_bill": 0.0
+  },
+  "layout model": {
+   "bills": 60,
+   "line_precision": 0.9896,
+   "line_recall": 0.9886,
+   "bills_perfect": 0.85,
+   "seconds_per_bill": 0.053
   }
  },
  "scanned, unseen layouts": {
   "layout model": {
    "bills": 12,
-   "line_precision": 0.8353,
-   "line_recall": 0.7536,
-   "seconds_per_bill": 3.3
+   "line_precision": 0.7904,
+   "line_recall": 0.7904,
+   "seconds_per_bill": 2.7
   },
   "LayoutLMv3 (comparison)": {
    "bills": 12,
-   "line_precision": 0.7681,
-   "line_recall": 0.7681
+   "line_precision": 0.8015,
+   "line_recall": 0.8015,
+   "seconds_per_bill": 2.9
+  }
+ },
+ "scanned, category totals, unseen layouts": {
+  "layout model": {
+   "bills": 12,
+   "line_precision": 0.866,
+   "line_recall": 0.866,
+   "seconds_per_bill": 1.4
   }
  },
  "arithmetic_check_on_damaged_amounts": {
-  "repaired": 30,
-  "left_flagged": 53,
-  "wrong_repair": 7,
+  "repaired": 21,
+  "left_flagged": 63,
+  "wrong_repair": 6,
   "bills": 90,
-  "cause_suggested": 53
+  "cause_suggested": 63
  }
 }

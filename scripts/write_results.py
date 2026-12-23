@@ -38,10 +38,14 @@ A frontier model would probably do much better and has not been tested.
 
 **Reading bills.** Rendered bills, some in layouts held out from training.
 
-{table(["Bills", "Method", "Lines found", "Lines correct"], [[k, m, pct(x['line_recall']), pct(x['line_precision'])] for k, v in load('reading.json').items() if 'layouts' in k for m, x in v.items()])}
+{table(["Bills", "Method", "Lines found", "Lines correct"], [[k, m, f"{x['line_recall']:.1%}", f"{x['line_precision']:.1%}"] for k, v in load('reading.json').items() if 'layouts' in k for m, x in v.items()])}
 
-LayoutLMv3 is 125 million parameters against 24 million here, and both trained for 25 minutes on the same bills. It is better on clean PDFs.
+LayoutLMv3 is 125 million parameters against 24 million here, and trained for the same 25 minutes. It is better on clean PDFs.
+It was not run on the bills with category totals.
 The app keeps the small model because LayoutLMv3's licence does not allow commercial use and it needs PyTorch to run. On scans both are held back by the text recognition step.
+
+Bills with category totals print a group's total above its own items, then payments, notes and page numbers. These tests were added after a real bill of that shape was misread. The earlier version got none of the 60 right to the last line, and this one gets 51. Retraining the model on 600 such bills gave no gain, so the fix is in the steps after it.
+The model reads the rows, then arithmetic decides which rows repeat others: a row is dropped only if it equals the items beside it, and either the bill then adds up to its printed total or the items are visibly indented under it.
 
 **Policy clauses.** Share of clauses where every field was exactly right.
 

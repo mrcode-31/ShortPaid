@@ -4,7 +4,8 @@ import { useState } from "react";
 import { api, type Case, CATS, type Cat, catName, emptyPolicy, type Lang, type Line, type Policy, rs, top } from "./lib";
 
 type Fix = { row: number; from: number; to: number; why: string };
-type BillCheck = { sum: number; total: number | null; matches: boolean; fixes: Fix[]; suggestions: Fix[][] };
+type Extra = { name: string; amount: number };
+type BillCheck = { sum: number; total: number | null; matches: boolean; fixes: Fix[]; suggestions: Fix[][]; category_totals: Extra[]; not_charges: Extra[] };
 type Terms = { terms: Record<string, { value: number | boolean | string; quote: string }>; model: string };
 const blank: Line = { description: "", amount: 0, qty: 1, probs: null, confirmed: false };
 
@@ -83,8 +84,10 @@ export default function Editor({ start, busy, serverError, onDone, lang }: { sta
           : check.matches ? <p className="note">The lines add up to the printed total of {rs(check.total)}.{check.fixes.map((f) => ` We corrected line ${f.row + 1} from ${rs(f.from)} to ${rs(f.to)}, because quantity × rate gives that amount.`)}</p>
             : <div className="note"><p>The lines add up to {rs(check.sum)}, but the bill says {rs(check.total)}. Check the amounts below.</p>
               {check.suggestions.map((s, i) => <p key={i}><button className="plain" onClick={() => { setLines(lines.map((l, k) => { const f = s.find((x) => x.row === k); return f ? { ...l, amount: f.to } : l; })); setCheck({ ...check, sum: check.total!, matches: true, suggestions: [], fixes: [] }); }}>Use {s.map((f) => `${rs(f.to)} for line ${f.row + 1}`).join(" and ")}</button> <span className="soft">({s.map((f) => f.why).join(", ")})</span></p>)}</div>)}
+        {check && check.category_totals.length > 0 && <p className="note">We left out {check.category_totals.map((c) => `${c.name} (${rs(c.amount)})`).join(", ")}, because {check.category_totals.length > 1 ? "these are category totals and their items are" : "this is a category total and its items are"} already listed.</p>}
+        {check && check.not_charges.length > 0 && <p className="note">We did not count these as charges, because they are payments, balances or lines below the total: {check.not_charges.map((c) => `${c.name} (${rs(c.amount)})`).join(", ")}.</p>}
         {days.length > 0 && <p className="note"><strong>Enter the number of days for {days.map((i) => lines[i]?.description).filter(Boolean).join(" and ")}.</strong> The bill doesn&apos;t show it, and the daily room limit depends on it.</p>}
-        <div className="scroll"><table style={{ marginTop: 14, minWidth: 620 }}><thead><tr><th>Description</th><th style={{ width: 190 }}>Type</th><th style={{ width: 90 }}>Qty/days</th><th style={{ width: 130 }}>Amount (₹)</th><th style={{ width: 70 }} /></tr></thead>
+        <div className="scroll"><table style={{ marginTop: 14, minWidth: 760 }}><thead><tr><th>Description</th><th style={{ width: 224 }}>Type</th><th style={{ width: 90 }}>Qty/days</th><th style={{ width: 130 }}>Amount (₹)</th><th style={{ width: 70 }} /></tr></thead>
           <tbody>{lines.map((l, i) => (
             <tr key={i}><td><input id={`d${i}`} aria-label={`Description, line ${i + 1}`} value={l.description} placeholder="Room rent" onChange={(e) => edit(i, l.confirmed ? { description: e.target.value } : { description: e.target.value, probs: null })} /></td>
               <td><select id={`t${i}`} aria-label={`Type, line ${i + 1}`} value={l.probs ? top(l.probs) : ""} onChange={(e) => edit(i, e.target.value ? { probs: { [e.target.value]: 1 }, confirmed: true } : { probs: null, confirmed: false })}><option value="">Work it out</option>{CATS.map((c: Cat) => <option key={c} value={c}>{catName[c][lang === "hi" ? 1 : 0]}</option>)}</select></td>

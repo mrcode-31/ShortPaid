@@ -61,7 +61,7 @@ while not done:
         if step % 40 == 0:
             print(step, f"{loss.item():.4f}", round(time.time() - t0), "s", flush=True)
 net.eval()
-out = ROOT / "models/layout_tagger"; out.mkdir(parents=True, exist_ok=True)
+out = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "models/layout_tagger"; out.mkdir(parents=True, exist_ok=True)
 ids, box, mask = torch.tensor([data[0][0]]), torch.tensor([data[0][1]]), torch.ones(1, len(data[0][0]), dtype=torch.long)
 ax = {0: "b", 1: "s"}
 torch.onnx.export(net, (ids, box, mask), out / "model.onnx", input_names=["ids", "bbox", "mask"], output_names=["logits"],

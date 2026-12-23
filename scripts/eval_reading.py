@@ -2,6 +2,7 @@
 import io, json, pathlib, random, re, sys, tempfile, time
 import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
+from layout_data import grouped  # noqa: E402
 from shortpaid import billgen as B, layout as L, synth  # noqa: E402
 N, SCANS = 60, 12
 tagger = L.LayoutTagger()
@@ -29,15 +30,21 @@ def make(seed, held=True):
     return bill, total, pathlib.Path(f).read_bytes()
 
 
+def make_grouped(seed):
+    pages, total, items = grouped(seed, 300 + seed % 20, True); f = tempfile.mktemp(suffix=".pdf"); B.to_pdf(pages, f)
+    return items, total, pathlib.Path(f).read_bytes()
+
+
 methods = [("text heuristic", None), ("layout model", tagger)]
 if (ROOT / "models/layoutlmv3_bill").exists():
     from lmv3 import LayoutLMv3Tagger  # noqa: E402
     methods.append(("LayoutLMv3 (comparison)", LayoutLMv3Tagger()))
 res = {}
-sets = {"digital, unseen layouts": [make(30000 + i) for i in range(N)], "digital, familiar layouts": [make(40000 + i, False) for i in range(N // 2)]}
+sets = {"digital, unseen layouts": [make(30000 + i) for i in range(N)], "digital, familiar layouts": [make(40000 + i, False) for i in range(N // 2)],
+        "digital, category totals, unseen layouts": [make_grouped(50000 + i) for i in range(N)]}
 for name, data in sets.items():
     words = [L.pdf_words(d) for *_, d in data]
-    for m, t in methods:
+    for m, t in methods[:2] if "category" in name else methods:      # LayoutLMv3 was trained before these bills existed
         t1 = time.time(); hit = got = want = exact = 0
         for (bill, total, _), ws in zip(data, words):
             rows, info = L.parse_pages(ws, t, check=False); h = score(rows, bill); hit += h; got += len(rows); want += len(bill)
@@ -45,21 +52,25 @@ for name, data in sets.items():
         res.setdefault(name, {})[m] = {"bills": len(data), "line_precision": round(hit / got, 4), "line_recall": round(hit / want, 4), "bills_perfect": round(exact / len(data), 3), "seconds_per_bill": round((time.time() - t1) / len(data), 3)}
         print(name, m, res[name][m], flush=True)
 import pypdfium2  # noqa: E402
-hit = got = want = 0; t0 = time.time(); scans = []
-for bill, total, d in sets["digital, unseen layouts"][:SCANS]:
-    r = np.random.default_rng(len(bill)); pages = []
-    for p in pypdfium2.PdfDocument(d):
+
+
+def scan(data):
+    r = np.random.default_rng(len(data[0])); pages = []
+    for p in pypdfium2.PdfDocument(data[2]):
         im = p.render(scale=200 / 72).to_pil().convert("RGB").rotate(r.uniform(-.6, .6), fillcolor="white")
         a = np.asarray(im).astype(np.int16) + r.normal(0, 10, (im.height, im.width, 1)).astype(np.int16)
         pages.append(L.ocr_words(np.clip(a, 0, 255).astype(np.uint8)))
-    scans.append((bill, total, pages)); rows, _ = L.parse_pages(pages, tagger, check=False); h = score(rows, bill); hit += h; got += len(rows); want += len(bill)
-res["scanned, unseen layouts"] = {"layout model": {"bills": SCANS, "line_precision": round(hit / got, 4), "line_recall": round(hit / want, 4), "seconds_per_bill": round((time.time() - t0) / SCANS, 1)}}
-for m, t in methods[2:]:
-    hit = got = want = 0
-    for bill, total, pages in scans:
-        rows, _ = L.parse_pages(pages, t, check=False); hit += score(rows, bill); got += len(rows); want += len(bill)
-    res["scanned, unseen layouts"][m] = {"bills": SCANS, "line_precision": round(hit / got, 4), "line_recall": round(hit / want, 4)}
-print("scans", res["scanned, unseen layouts"], flush=True)
+    return data[0], data[1], pages
+
+
+for name in ("digital, unseen layouts", "digital, category totals, unseen layouts"):
+    t0 = time.time(); scans = [scan(d) for d in sets[name][:SCANS]]; spent = time.time() - t0; key = name.replace("digital", "scanned")
+    for m, t in methods[1:2] if "category" in name else methods[1:]:
+        hit = got = want = 0; t1 = time.time()
+        for bill, total, pages in scans:
+            rows, _ = L.parse_pages(pages, t, check=False); hit += score(rows, bill); got += len(rows); want += len(bill)
+        res.setdefault(key, {})[m] = {"bills": SCANS, "line_precision": round(hit / got, 4), "line_recall": round(hit / want, 4), "seconds_per_bill": round((spent + time.time() - t1) / SCANS, 1)}
+    print(key, res[key], flush=True)
 # Arithmetic check: damage one or two digits per bill, as OCR would, and see whether the total repairs them.
 g = random.Random(4); out = {"repaired": 0, "left_flagged": 0, "wrong_repair": 0, "bills": 0}
 for bill, total, _ in sets["digital, unseen layouts"] + sets["digital, familiar layouts"]:

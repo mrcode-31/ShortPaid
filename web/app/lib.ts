@@ -47,7 +47,7 @@ export const emptyPolicy: Policy = {
 };
 
 export const catName: Record<Cat, [string, string]> = {
-  room: ["Room", "कमरा"], icu: ["ICU", "आईसीयू"], nursing: ["Nursing", "नर्सिंग"], professional: ["Doctors and surgeons", "डॉक्टर और सर्जन"], ot: ["Operation theatre", "ऑपरेशन थिएटर"],
+  room: ["Room", "कमरा"], icu: ["ICU", "आईसीयू"], nursing: ["Nursing", "नर्सिंग"], professional: ["Doctors and surgeons", "डॉक्टर और सर्जन"], ot: ["Theatre and procedures", "ऑपरेशन थिएटर और प्रक्रियाएँ"],
   pharmacy: ["Medicines", "दवाइयाँ"], consumable: ["Consumables", "उपभोग्य सामग्री"], implant: ["Implants", "इम्प्लांट"], diagnostic: ["Tests and scans", "जाँच और स्कैन"], non_medical: ["Non-medical", "गैर-चिकित्सा"],
 };
 

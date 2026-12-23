@@ -54,22 +54,22 @@ Names, phone numbers, emails and ID numbers are masked before text goes to a mod
 
 ## Results
 
-**Finding wrong deductions.** 200 generated claims, 108 with a planted error and 92 settled correctly.
+**Finding wrong deductions.** 200 generated claims, 111 with a planted error and 89 settled correctly.
 "Unfamiliar item names" uses wording the classifier never saw, and is the better guide to real use.
 
 | Version | Average rupee error | Wrong cuts caught | False flags | Right reason | Range holds the truth |
 |---|---|---|---|---|---|
-| full system | ₹704 | 87% | 0% | 83% | 99% |
-| full system, unfamiliar item names | ₹2,664 | 85% | 9% | 64% | 88% |
-| without guided search | ₹548 | 87% | 0% | 86% | 98% |
-| without guided search, unfamiliar item names | ₹2,707 | 91% | 18% | 69% | 80% |
+| full system | ₹687 | 86% | 0% | 84% | 100% |
+| full system, unfamiliar item names | ₹3,411 | 86% | 6% | 63% | 90% |
+| without guided search | ₹563 | 86% | 0% | 88% | 99% |
+| without guided search, unfamiliar item names | ₹2,924 | 97% | 14% | 65% | 89% |
 | true categories given | ₹0 | 100% | 0% | 96% | 100% |
-| without calibration | ₹329 | 98% | 0% | 94% | 98% |
-| without calibration, unfamiliar item names | ₹2,666 | 92% | 20% | 68% | 81% |
-| hard labels (no uncertainty) | ₹1,013 | 99% | 4% | 86% | 92% |
-| keyword categories | ₹8,890 | 97% | 79% | 23% | 14% |
-| without 'unexplained' option | ₹1,036 | 85% | 0% | 62% | 98% |
-| always assume cut-everything | ₹1,013 | 99% | 4% | 7% | 92% |
+| without calibration | ₹242 | 97% | 0% | 95% | 99% |
+| without calibration, unfamiliar item names | ₹3,094 | 93% | 11% | 63% | 90% |
+| hard labels (no uncertainty) | ₹684 | 99% | 4% | 85% | 90% |
+| keyword categories | ₹9,319 | 97% | 84% | 22% | 12% |
+| without 'unexplained' option | ₹926 | 84% | 0% | 69% | 98% |
+| always assume cut-everything | ₹684 | 99% | 4% | 14% | 90% |
 
 With familiar names, calibration and guided search slightly hurt. They are kept because with unfamiliar names each one roughly halves false flags.
 With perfect line sorting the rule is almost always found, so the classifier is the part to improve next.
@@ -87,25 +87,32 @@ A frontier model would probably do much better and has not been tested.
 | Model | Accuracy | Macro F1 | Calibration error |
 |---|---|---|---|
 | keyword rules | 61% | 0.68 | 37.3% |
-| tf-idf + logistic regression | 79% | 0.83 | 5.2% |
-| fine-tuned MiniLM, uncalibrated | 85% | 0.88 | 6.7% |
-| fine-tuned MiniLM, calibrated | 85% | 0.88 | 3.9% |
+| tf-idf + logistic regression | 81% | 0.86 | 6.6% |
+| fine-tuned MiniLM, uncalibrated | 85% | 0.87 | 9.6% |
+| fine-tuned MiniLM, calibrated | 85% | 0.87 | 6.6% |
 
 **Reading bills.** Rendered bills, some in layouts held out from training.
 
 | Bills | Method | Lines found | Lines correct |
 |---|---|---|---|
-| digital, unseen layouts | text heuristic | 90% | 85% |
-| digital, unseen layouts | layout model | 98% | 98% |
-| digital, unseen layouts | LayoutLMv3 (comparison) | 100% | 100% |
-| digital, familiar layouts | text heuristic | 88% | 83% |
-| digital, familiar layouts | layout model | 99% | 99% |
-| digital, familiar layouts | LayoutLMv3 (comparison) | 100% | 100% |
-| scanned, unseen layouts | layout model | 75% | 84% |
-| scanned, unseen layouts | LayoutLMv3 (comparison) | 77% | 77% |
+| digital, unseen layouts | text heuristic | 91.0% | 86.1% |
+| digital, unseen layouts | layout model | 98.9% | 98.9% |
+| digital, unseen layouts | LayoutLMv3 (comparison) | 100.0% | 100.0% |
+| digital, familiar layouts | text heuristic | 88.4% | 84.2% |
+| digital, familiar layouts | layout model | 99.6% | 99.7% |
+| digital, familiar layouts | LayoutLMv3 (comparison) | 100.0% | 100.0% |
+| digital, category totals, unseen layouts | text heuristic | 90.3% | 59.5% |
+| digital, category totals, unseen layouts | layout model | 98.9% | 99.0% |
+| scanned, unseen layouts | layout model | 79.0% | 79.0% |
+| scanned, unseen layouts | LayoutLMv3 (comparison) | 80.2% | 80.2% |
+| scanned, category totals, unseen layouts | layout model | 86.6% | 86.6% |
 
-LayoutLMv3 is 125 million parameters against 24 million here, and both trained for 25 minutes on the same bills. It is better on clean PDFs.
+LayoutLMv3 is 125 million parameters against 24 million here, and trained for the same 25 minutes. It is better on clean PDFs.
+It was not run on the bills with category totals.
 The app keeps the small model because LayoutLMv3's licence does not allow commercial use and it needs PyTorch to run. On scans both are held back by the text recognition step.
+
+Bills with category totals print a group's total above its own items, then payments, notes and page numbers. These tests were added after a real bill of that shape was misread. The earlier version got none of the 60 right to the last line, and this one gets 51. Retraining the model on 600 such bills gave no gain, so the fix is in the steps after it.
+The model reads the rows, then arithmetic decides which rows repeat others: a row is dropped only if it equals the items beside it, and either the bill then adds up to its printed total or the items are visibly indented under it.
 
 **Policy clauses.** Share of clauses where every field was exactly right.
 
@@ -142,7 +149,7 @@ These sets are small, so one question moves a fresh score by 8 points.
 
 ## Limits
 
-- **No real bills were used.** Claims, bills and errors are generated. Real accuracy is unknown until it is tried on real, consented, anonymised documents.
+- **The numbers above come from generated claims and bills.** One real bill has been tried. It was misread at first, and the fix is covered by a test with made-up names and amounts. One bill is not a measure of accuracy, so real accuracy is still unknown.
 - The rules library (`data/corpus.jsonl`) has 71 entries: summaries with short quotes, each linked to its source. The 2020 IRDAI circular and the Ombudsman award figures were checked against the original documents. The 2024 circulars were read from copies on third-party sites. Check the original before relying on it.
 - The awards were picked because they concern room rent, proportionate cuts, co-pay or non-payable items. They are examples, not odds of winning.
 - Policy porting is not built.

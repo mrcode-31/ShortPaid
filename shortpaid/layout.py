@@ -18,6 +18,8 @@ from .minilm import MODELS, tokenizer
 MAXLEN = 400
 NUM = re.compile(r"^(?:rs\.?|₹|inr)?\s*-?\d[\d,]*(?:\.\d+)?/?-?$", re.I)
 DATE = re.compile(r"^\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}$")
+PAYMENT = re.compile(r"received|\b(receipt|advance|deposit|paid|refund\w*|balance|due|net (?:provisional|payable|amount)|amount in words|rupees only)\b", re.I)
+TOTAL_LINE = re.compile(r"\b(total|gross|net|payable|bill amount|bill value)", re.I)
 SKIP = re.compile(r"\b(sub ?-?total|total|grand|net payable|advance|deposit|discount|balance|page|bill no|uhid|sum insured|gross bill)\b", re.I)
 
 
@@ -90,20 +92,57 @@ class LayoutTagger:
         return out / np.maximum(n, 1)[:, None]
 
 
+def _amount_column(words, amts):
+    """Keep amounts that line up in a column. Page numbers, years and numbers in footnotes do not."""
+    if len(amts) < 3:
+        return amts
+    best = []
+    for edge in (lambda b: b[2], lambda b: b[0], lambda b: (b[0] + b[2]) / 2):      # right, left or centre aligned
+        at = np.array([edge(words[i][1]) for i in amts])
+        near = [i for i, d in zip(amts, abs(at - max(at, key=lambda x: (abs(at - x) < 12).sum()))) if d < 25]
+        best = near if len(near) > len(best) else best
+    keep = best
+    decimals = [bool(re.search(r"\.\d\d\D*$", words[i][0])) for i in keep]
+    if sum(decimals) >= .7 * len(keep):      # a bill printed with paise does not switch to a bare "2"
+        keep = [i for i, d in zip(keep, decimals) if d or to_number(words[i][0]) >= 100]
+    return keep
+
+
+def _name(line):
+    """The words of a line without its numbers, for a charge whose name the model missed. Better a rough name than a lost charge."""
+    words = [w for w in line.split() if not NUM.match(w)]
+    return " ".join(words) if re.search(r"[A-Za-z]{3}", " ".join(words)) else ""
+
+
 def rows_from_tags(words, probs):
-    """Anchor a row at each AMOUNT and attach the closest description, quantity and rate."""
+    """Anchor a row at each AMOUNT and attach the closest description, quantity and rate.
+    Returns the rows and the printed totals, most likely first."""
     tag = [TAGS[i] for i in probs.argmax(1)]
     mid = [(w[1][1] + w[1][3]) / 2 for w in words]
     heights = [w[1][3] - w[1][1] for w in words]
     hgt = float(np.median(heights)) if heights else 10
     amts = [i for i, t in enumerate(tag) if t == "AMOUNT" and to_number(words[i][0]) is not None]
+    amts = _amount_column(words, amts)
     amts.sort(key=lambda i: mid[i])
+    for i, t in enumerate(tag):              # "Implant charge 1": a number right after a word belongs to the name
+        if t == "QTY" and i and tag[i - 1] in ("DESC", "O") and not NUM.match(words[i - 1][0]) and abs(mid[i] - mid[i - 1]) < hgt * .5 \
+                and 0 <= words[i][1][0] - words[i - 1][1][2] < hgt * .6 and re.match(r"^\d{1,2}$", words[i][0]):
+            tag[i] = "DESC"
+    ay = np.array([mid[i] for i in amts])
+    for order in (range(1, len(words)), range(len(words) - 1, 0, -1)):      # a clipped name: join words that touch one already in it
+        for i in order:
+            a, b = i - 1, i
+            if abs(mid[a] - mid[b]) > hgt * .5 or not 0 <= words[b][1][0] - words[a][1][2] < hgt * .6 or not len(ay) or abs(ay - mid[i]).min() > hgt * .5:
+                continue
+            for x, z in ((a, b), (b, a)):
+                if tag[x] == "DESC" and tag[z] == "O" and not NUM.match(words[z][0]) and not DATE.match(words[z][0]):
+                    tag[z] = "DESC"
     rows = [{"desc": [], "qty": None, "rate": None, "amount": to_number(words[i][0]), "y": mid[i], "conf": float(probs[i].max())} for i in amts]
-    totals = [(float(probs[i, TAGS.index("TOTAL")]), to_number(words[i][0])) for i, t in enumerate(tag) if t == "TOTAL" and to_number(words[i][0])]
     if rows:
         ys = np.array([r["y"] for r in rows])
+        bottom = [mid[i] for i, t in enumerate(tag) if t == "TOTAL"]      # the label beside the printed total is not an item name
         for i, t in enumerate(tag):
-            if t not in ("DESC", "QTY", "RATE") or DATE.match(words[i][0]):
+            if t not in ("DESC", "QTY", "RATE") or DATE.match(words[i][0]) or any(abs(mid[i] - b) < hgt * .5 for b in bottom):
                 continue
             d = mid[i] - ys
             # Wrapped descriptions continue below their amount, so prefer the row at or just above.
@@ -115,8 +154,57 @@ def rows_from_tags(words, probs):
                 rows[j]["desc"].append((round(mid[i] / max(hgt * .6, 1)), words[i][1][0], words[i][0]))
             else:
                 rows[j][t.lower()] = to_number(words[i][0])
-    out = [{**r, "desc": " ".join(w for *_, w in sorted(r["desc"]))} for r in rows if r["desc"] and r["amount"]]
-    return out, (max(totals)[1] if totals else None)
+    line = {}                                # full text of each visual line, whatever the tags say
+    for r, i in zip(rows, amts):
+        line[id(r)] = " ".join(words[k][0] for k in range(len(words)) if abs(mid[k] - mid[i]) < hgt * .5 and k != i)
+    out, paid = [], []
+    for r in rows:
+        x = min((w[1] for w in r["desc"]), default=0)
+        r = {**r, "desc": " ".join(w for *_, w in sorted(r["desc"])) or _name(line[id(r)]), "x": x, "line": line[id(r)]}
+        if r["amount"] and PAYMENT.search(r["line"]):
+            paid.append({"name": r["line"], "amount": r["amount"]})
+        elif r["desc"] and r["amount"]:
+            out.append(r)
+    tot = [(float(probs[i, TAGS.index("TOTAL")]), to_number(words[i][0]), mid[i]) for i, t in enumerate(tag) if t == "TOTAL" and to_number(words[i][0])]
+    seen = {v for _, v, _ in tot}
+    for i, w in enumerate(words):            # other lines that say "total" are second choices
+        v = to_number(w[0]) if NUM.match(w[0]) else None
+        if v and v >= 100 and v not in seen and TOTAL_LINE.search(" ".join(words[k][0] for k in range(len(words)) if abs(mid[k] - mid[i]) < hgt * .5)):
+            tot.append((0.0, v, mid[i]))
+    return out, paid, [(v, y) for _, v, y in sorted(tot, key=lambda t: -t[0])]
+
+
+def fold_totals(rows, totals):
+    """Find rows that repeat others: a category total printed above its breakdown, or a subtotal below it.
+    Returns (rows without them, the repeats, the printed total they agree with)."""
+    amt = [round(r["amount"], 2) for r in rows]
+    cand = {}
+    for i, a in enumerate(amt):
+        for step in (1, -1):
+            s, j = 0.0, i + step
+            while 0 <= j < len(rows) and s < a - .5:
+                s = round(s + amt[j], 2)
+                j += step
+            kids = list(range(i + 1, j)) if step == 1 else list(range(j + 1, i))
+            if abs(s - a) <= .5 and kids:
+                indented = step == 1 and all(rows[k].get("x", 0) > rows[i].get("x", 0) + 5 for k in kids)
+                cand.setdefault(i, (kids, indented))
+    whole = sum(amt)
+    named = {i for i in range(len(rows)) if SKIP.search(rows[i]["desc"])}
+    sure = [i for i, (_, indented) in cand.items() if indented or i in named]
+
+    def without(c, t):
+        return [r for i, r in enumerate(rows) if i not in c], [rows[i] for i in sorted(c)], t
+
+    order = sure + [i for i in cand if i not in sure]
+    for t in totals:                         # the clear repeats first, then the smallest set that makes the bill add up
+        if abs(whole - t) <= 1:
+            return rows, [], t
+        sets = (itertools.islice(itertools.combinations(order, n), 4000) for n in range(1, min(len(order), 8) + 1))
+        for c in itertools.chain([tuple(sure), tuple(order)], *sets):
+            if abs(whole - sum(amt[i] for i in c) - t) <= 1:
+                return without(c, t)
+    return without(sure, totals[0] if totals else None)
 
 
 def heuristic_rows(words):
@@ -247,16 +335,35 @@ def read_bill(data: bytes, filename="", tagger=None, check=True):
 
 
 def parse_pages(pages, tagger, check=True):
-    rows, total = [], None
+    rows, paid, totals, marks = [], [], [], []
     for ws in pages:
         ws = reading_order(ws)
-        r, t = rows_from_tags(ws, tagger(ws)) if tagger else heuristic_rows(ws)
+        if tagger:
+            r, p, t = rows_from_tags(ws, tagger(ws))
+            totals = [v for v, _ in t] + totals
+            marks += [(v, len(rows) + sum(x["y"] < y for x in r)) for v, y in t]
+            paid += p
+        else:
+            r, t = heuristic_rows(ws)
+            totals = [t] + totals if t else totals
         rows += r
-        total = t or total
+    if tagger:
+        top = max(totals, default=0)
+        # Nothing below the final printed total is a charge, if the rows above it already explain that total.
+        for v, n in marks:
+            if v == top and n < len(rows) and abs(sum(x["amount"] for x in fold_totals(rows[:n], [v])[0]) - v) <= 1:
+                paid += [{"name": x["line"] or x["desc"], "amount": x["amount"]} for x in rows[n:]]
+                rows = rows[:n]
+                break
+        rows, repeats, total = fold_totals(rows, [v for v in totals if v >= top / 2])   # smaller ones are section subtotals
+    else:
+        repeats, total = [], totals[0] if totals else None
     if check:
         rows, info = reconcile(rows, total)
     else:
         info = {"sum": round(sum(r["amount"] for r in rows), 2), "total": total}
+    info["category_totals"] = [{"name": r["desc"], "amount": r["amount"]} for r in repeats]
+    info["not_charges"] = paid
     for r in rows:
         if not r.get("qty") or r["qty"] <= 0:
             r["qty"] = 1.0

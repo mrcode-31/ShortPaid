@@ -3,14 +3,14 @@
  "test_lines": 1500,
  "final_test_lines": 151,
  "dev_lines": 188,
- "temperature": 1.2369112337962307,
- "temperature_seen_wording": 0.9399621781879501,
+ "temperature": 1.2505690033978747,
+ "temperature_seen_wording": 0.9195431776754703,
  "models": {
   "keyword rules": {
    "synthetic": {
-    "accuracy": 0.6233,
-    "macro_f1": 0.6613,
-    "ece": 0.3587
+    "accuracy": 0.598,
+    "macro_f1": 0.6275,
+    "ece": 0.384
    },
    "final_test": {
     "accuracy": 0.6093,
@@ -25,55 +25,55 @@
   },
   "tf-idf + logistic regression": {
    "synthetic": {
-    "accuracy": 0.9947,
-    "macro_f1": 0.9954,
-    "ece": 0.0521
+    "accuracy": 0.992,
+    "macro_f1": 0.9918,
+    "ece": 0.0492
    },
    "final_test": {
-    "accuracy": 0.7881,
-    "macro_f1": 0.8338,
-    "ece": 0.0524
+    "accuracy": 0.8146,
+    "macro_f1": 0.8579,
+    "ece": 0.0663
    },
    "dev_set": {
-    "accuracy": 0.8457,
-    "macro_f1": 0.8702,
-    "ece": 0.0694
+    "accuracy": 0.867,
+    "macro_f1": 0.8872,
+    "ece": 0.0792
    }
   },
   "fine-tuned MiniLM, uncalibrated": {
    "synthetic": {
-    "accuracy": 0.9913,
-    "macro_f1": 0.9915,
-    "ece": 0.0154
+    "accuracy": 0.9893,
+    "macro_f1": 0.9886,
+    "ece": 0.0121
    },
    "final_test": {
-    "accuracy": 0.8543,
-    "macro_f1": 0.8781,
-    "ece": 0.0671
+    "accuracy": 0.8477,
+    "macro_f1": 0.8721,
+    "ece": 0.0955
    },
    "dev_set": {
-    "accuracy": 0.8564,
-    "macro_f1": 0.8805,
-    "ece": 0.0523
+    "accuracy": 0.8351,
+    "macro_f1": 0.8563,
+    "ece": 0.0717
    }
   },
   "fine-tuned MiniLM, calibrated": {
    "synthetic": {
-    "accuracy": 0.9913,
-    "macro_f1": 0.9915,
-    "ece": 0.0472
+    "accuracy": 0.9893,
+    "macro_f1": 0.9886,
+    "ece": 0.0461
    },
    "final_test": {
-    "accuracy": 0.8543,
-    "macro_f1": 0.8781,
-    "ece": 0.0392
+    "accuracy": 0.8477,
+    "macro_f1": 0.8721,
+    "ece": 0.066
    },
    "dev_set": {
-    "accuracy": 0.8564,
-    "macro_f1": 0.8805,
-    "ece": 0.032
+    "accuracy": 0.8351,
+    "macro_f1": 0.8563,
+    "ece": 0.0423
    },
-   "ms_per_line": 0.9
+   "ms_per_line": 1.03
   }
  },
  "active_learning": {
@@ -88,24 +88,24 @@
    400
   ],
   "random": [
-   0.4146,
-   0.4821,
-   0.551,
-   0.5841,
-   0.6185,
-   0.6185,
-   0.6358,
-   0.6464
+   0.3815,
+   0.5073,
+   0.5523,
+   0.5748,
+   0.5921,
+   0.6199,
+   0.6371,
+   0.6397
   ],
   "uncertainty": [
-   0.4146,
-   0.5126,
-   0.5589,
-   0.6079,
-   0.6238,
-   0.6238,
-   0.6397,
-   0.6503
+   0.3815,
+   0.4795,
+   0.5338,
+   0.5709,
+   0.5934,
+   0.6252,
+   0.6384,
+   0.6543
   ]
  }
 }
