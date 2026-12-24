@@ -1,0 +1,23 @@
+{
+ "first": {
+  "policies": 100,
+  "rules": 83,
+  "rules_found": 63,
+  "wrong_rules": 35,
+  "fully_right": 67
+ },
+ "second": {
+  "policies": 97,
+  "rules": 85,
+  "before": {
+   "rules_found": 78,
+   "wrong_rules": 28,
+   "fully_right": 74
+  },
+  "after": {
+   "rules_found": 76,
+   "wrong_rules": 17,
+   "fully_right": 77
+  }
+ }
+}

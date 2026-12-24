@@ -19,6 +19,7 @@ clauses = {"tests": tests, "models": {label(p): p["row"] for p in parts}}
 c, f, g = load("claims.json"), load("classifier.json"), load("rag.json")
 lm, us = load("parts/llm_baseline.json"), load("parts/llm_baseline_ours.json")
 w = load("policies.json")
+rp = load("real_policies.json")
 a = load("aspects.json")
 cr = load("clause_reader.json"); lo, ka = cr["insurers_left_out"], cr["kept_aside_wordings"]
 md = f"""**Whole claims, from upload to answer.** Four sets of 24 invented claims with invented policies and hand-written bills in 22 designs, some scanned or photographed. Almost none of the item names are in the training lists (25 of 315 in the fourth set are).
@@ -78,6 +79,10 @@ The first row is the fair estimate for a policy it has not seen. The earlier ver
 {table(["Version", "Rules found", "Wrong rules filled in", "Wordings with no mistake"], [[n, f"{ka[k]['rules_found']} of {ka['rules']}", ka[k]['wrong_rules'], f"{ka[k]['fully_right']} of {ka['policies']}"] for n, k in (("Patterns only", "before"), ("With the trained clause reader, first look", "first_look"), ("After fixing what it showed", "after_fixes"))])}
 
 The first look is the fair score, and the gain there is small.
+**Published wordings picked at random.** Two more groups from irdai.gov.in, none of them read by the app before. The right answers were written down before each run. About half have no rule that holds for every buyer, so filling in nothing is right there. The first group was used to fix the reader. The second was read only after the fixes were finished.
+
+{table(["Group", "Version", "Rules found", "Wrong rules filled in", "Wordings with no mistake"], [[g, v, f"{r['rules_found']} of {n['rules']}", r['wrong_rules'], f"{r['fully_right']} of {n['policies']}"] for g, v, r, n in (("First 100", "Before the fixes", rp['first'], rp['first']), ("Next 97", "Before the fixes", rp['second']['before'], rp['second']), ("Next 97", "After the fixes", rp['second']['after'], rp['second']))])}
+
 The clause reader learned from {cr['hand_labelled_numbers']} numbers and {cr['hand_labelled_room_rules']} room rules labelled by hand in 119 other published policies, plus invented wording.
 On insurers left out of its training it gave the right meaning to {pct(lo['meaning_right'])} of the {lo['hardest_numbers']} hardest numbers, and knew whether a rule holds only for some people in {pct(lo['holds_for_some_right'])} of {lo['holds_for_some_only']}.
 

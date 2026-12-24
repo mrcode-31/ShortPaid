@@ -162,7 +162,7 @@ The app uses the last method when a language model is on, shows the quote behind
 |---|---|---|
 | 8 wordings, first time read | 12 of 15 | 7 |
 | The same 8, read by the earlier version | 10 of 15 | 12 |
-| All 23, after fixing what they showed | 66 of 66 | 1 |
+| All 23, after fixing what they showed | 66 of 66 | 0 |
 
 The first row is the fair estimate for a policy it has not seen. The earlier version also failed with an error on two of the eight.
 
@@ -175,6 +175,14 @@ The first row is the fair estimate for a policy it has not seen. The earlier ver
 | After fixing what it showed | 10 of 10 | 3 | 14 of 16 |
 
 The first look is the fair score, and the gain there is small.
+**Published wordings picked at random.** Two more groups from irdai.gov.in, none of them read by the app before. The right answers were written down before each run. About half have no rule that holds for every buyer, so filling in nothing is right there. The first group was used to fix the reader. The second was read only after the fixes were finished.
+
+| Group | Version | Rules found | Wrong rules filled in | Wordings with no mistake |
+|---|---|---|---|---|
+| First 100 | Before the fixes | 63 of 83 | 35 | 67 of 100 |
+| Next 97 | Before the fixes | 78 of 85 | 28 | 74 of 97 |
+| Next 97 | After the fixes | 76 of 85 | 17 | 77 of 97 |
+
 The clause reader learned from 339 numbers and 80 room rules labelled by hand in 119 other published policies, plus invented wording.
 On insurers left out of its training it gave the right meaning to 85% of the 132 hardest numbers, and knew whether a rule holds only for some people in 90% of 76.
 
