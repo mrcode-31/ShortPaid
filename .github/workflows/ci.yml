@@ -10,7 +10,7 @@ jobs:
         with: { python-version: "3.13", cache: pip }
       - run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0
       - run: pip install -r requirements.txt pytest hypothesis httpx
-      - run: pytest -q tests/test_core.py tests/test_compare.py
+      - run: pytest -q tests/test_core.py tests/test_compare.py tests/test_image.py
       - name: Rule-inference benchmark must not get worse
         run: python scripts/check_regression.py
       # The trained models are too large for git. Store them as a release asset, set MODELS_URL, and the full suite runs too.

@@ -231,7 +231,7 @@ These sets are small, so one question moves a fresh score by 8 points.
 | `shortpaid/rag.py`, `llm.py` | Search with citations, model adapters |
 | `shortpaid/api.py`, `web/` | FastAPI service and Next.js app |
 | `scripts/` | Data generation, training and every benchmark above |
-| `tests/` | 159 tests, including property tests on the calculator |
+| `tests/` | 161 tests, including property tests on the calculator |
 
 `.github/workflows/ci.yml` runs the tests, the web build and a rule-inference benchmark that fails if accuracy drops.
 

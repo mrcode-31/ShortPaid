@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import secrets
@@ -27,6 +28,8 @@ from .infer import infer
 ROOT = Path(__file__).resolve().parent.parent
 MAX_BYTES = 15 * 1024 * 1024
 KEEP_DAYS = 30
+if minilm.missing():
+    logging.getLogger("uvicorn.error").warning("Model files not found: %s. The app runs, but reads bills and policies worse.", ", ".join(minilm.missing()))
 
 
 class Base(DeclarativeBase):
@@ -398,7 +401,7 @@ def results():
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "language_model": model().name if model() else None}
+    return {"ok": True, "language_model": model().name if model() else None, "missing_models": minilm.missing()}
 
 
 if (ROOT / "web" / "out").exists():

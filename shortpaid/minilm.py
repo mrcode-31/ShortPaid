@@ -7,6 +7,12 @@ from pathlib import Path
 import numpy as np
 
 MODELS = Path(os.environ.get("SHORTPAID_MODELS", Path(__file__).resolve().parent.parent / "models"))
+NEEDED = ("minilm", "reranker", "line_classifier", "layout_tagger", "clause_reader")      # what the app uses, and what the Dockerfile must copy
+
+
+def missing():
+    """Model folders that are not installed. The app can start without some of them, but it reads worse."""
+    return [n for n in NEEDED if not (MODELS / n / "model.onnx").exists()]
 
 
 def tokenizer(max_length=32):

@@ -18,6 +18,7 @@ COPY models/minilm/ models/minilm/
 COPY models/reranker/ models/reranker/
 COPY models/line_classifier/ models/line_classifier/
 COPY models/layout_tagger/ models/layout_tagger/
+COPY models/clause_reader/ models/clause_reader/
 COPY --from=web /web/out web/out
 RUN useradd -m app && chown app /app
 USER app
