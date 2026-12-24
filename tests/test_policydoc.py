@@ -149,3 +149,39 @@ def test_option_table_and_unlabelled_period():
 def test_number_before_the_word_it_belongs_to(text, field, value):
     from shortpaid.clauses import extract_patterns
     assert extract_patterns(text)[field]["value"] == value
+
+
+FILLER = "\n".join(f"{i}. The insurer will answer letters about this product within {i} working days of receiving them at its office." for i in range(1, 75))
+
+
+def _published(rule):
+    """A long published wording, with no certificate, that holds one rule."""
+    return policydoc.read(f"Example Health Policy wording.\n{FILLER}\n{rule}\n{FILLER.replace('letters', 'emails')}", reader=None)
+
+
+@pytest.mark.parametrize("field,rule", [
+    ("room_cap", "Room, Boarding and Nursing Expenses up to a cap of Rs. 4000 per day for Rs. 3,00,000 Threshold and Rs. 7000 per day for Rs. 6,00,000 Threshold."),
+    ("room_cap", "Room Rent - upto Rs.3000/day for 2.5, 3.5, 4.5 lakhs SI."),
+    ("copay_pct", "This policy is subject to co-payment of 10% of each and every claim amount for fresh as well as renewal policies for insured persons whose age at the time of entry is 61 years and above."),
+    ("deductible", "If an insured opted for an aggregate deductible of Rs.50,000 in a year, claims are added up first.")])
+def test_a_rule_for_some_buyers_is_reported_not_filled_in(field, rule):
+    r = _published(rule)
+    assert field not in r["terms"] and any(x["field"] == field for x in r["sometimes"])
+
+
+@pytest.mark.parametrize("rule", [
+    "Room, boarding expenses as provided by the Hospital up to the limits below: Sum Insured Rs. 2,00,000.",
+    "If the insured person stays in a shared room accommodation, a hospital cash of Rs. 2,000 per day is paid.",
+    "Health check-up up to the per day room rent as opted by You, maximum up to Rs. 5000/- during the block of 3 years."])
+def test_other_amounts_near_the_word_room_are_not_the_room_limit(rule):
+    assert not _published(rule)["terms"].get("room_cap", {}).get("value")
+
+
+def test_a_share_everybody_pays_is_filled_in():
+    assert _published("Co-payment: This policy is subject to co-payment of 20% of each and every claim.")["terms"]["copay_pct"]["value"] == 20
+    assert _published("This Policy will be subject to 50% base co-payment and the insured shall pay 50% of each and every claim.")["terms"]["copay_pct"]["value"] == 50
+
+
+def test_room_limits_that_hold_for_everybody_stay():
+    t = _published("Room Rent, Boarding and Nursing limited to 1% of Sum Insured (excluding cumulative bonus) per day subject to a maximum of Rs.4,000/- per day.")["terms"]
+    assert (t["room_cap_pct"]["value"], t["room_cap"]["value"]) == (1, 4000)

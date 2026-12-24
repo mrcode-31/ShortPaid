@@ -88,7 +88,7 @@ CUES = {"room_cap": r"room|accommodat|ward|board|bed", "room_cap_pct": r"room|ac
         "icu_cap_pct": r"icu|intensive|iccu", "copay_pct": r"co-?pay|bear|borne|share|insured pays|you pay", "deductible": r"deductible|first|exceed|cross|excess|over and above",
         "sublimit": r"limit|cap|maximum|most|up to|restrict", "room_scope": r"proportion|pro-?rat|ratio|difference|scale|extra rent|nothing else"}
 
-NOT_ROOM = re.compile(r"premium|refund|cancel|sum insured (?:will|shall) be proportion", re.I)      # these are shared out in proportion too
+NOT_ROOM = re.compile(r"premium(?! (?:room|category))|refund|cancel|sum insured (?:will|shall) be proportion|other insur|contribut|any one policy|single policy|more than one policy|insurers? liable", re.I)      # these are shared out in proportion too
 
 
 def check(term: Term, source: str):

@@ -4,9 +4,8 @@ The files stay on irdai.gov.in and are downloaded once into .cache. They are wor
 usage: eval_policies.py [folder with the PDFs already downloaded]
 """
 import json, logging, pathlib, sys, time, urllib.request
-import pdfplumber
 ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT))
-from shortpaid import policydoc  # noqa: E402
+from shortpaid import aspects, policydoc  # noqa: E402
 logging.disable(50)
 BASE = "https://irdai.gov.in/documents/37343/931203/"
 STANDARD = {"room_cap_pct": 2, "room_cap": 5000, "icu_cap_pct": 5, "icu_cap": 10000, "copay_pct": 5, "room_scope": "all"}
@@ -48,8 +47,8 @@ for name, path, want in POLICIES:
     if not f.exists():
         req = urllib.request.Request(BASE + path + "?download=true", headers={"User-Agent": "Mozilla/5.0"})
         f.write_bytes(urllib.request.urlopen(req, timeout=60).read())
-    with pdfplumber.open(f) as pdf:
-        got = policydoc.read("\n\n".join(p.extract_text() or "" for p in pdf.pages[:120]))["terms"]
+    plain, cols = aspects.pages(f.read_bytes())
+    got = policydoc.read("\n\n".join(cols), plain="\n\n".join(plain))["terms"]
     got = {k: v["value"] for k, v in got.items() if k in FIELDS and v["value"] is not None}
     ok, wrong = sum(got.get(k) == v for k, v in want.items()), {k: v for k, v in got.items() if want.get(k) != v}
     found += ok; wanted += len(want); extra += len(wrong); perfect += ok == len(want) and not wrong

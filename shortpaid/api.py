@@ -185,8 +185,8 @@ class WordingIn(BaseModel):
     text: str = Field(min_length=10, max_length=60000)
 
 
-def read_terms(text):
-    return policydoc.read(text, model())
+def read_terms(text, plain=None):
+    return policydoc.read(text, model(), plain=plain)
 
 
 @app.post("/api/read-policy-text")
@@ -198,19 +198,13 @@ def read_policy_text(x: WordingIn):
 async def read_policy(file: UploadFile = File()):
     data = await body(file)
 
-    def text():
-        import io
-
-        import pdfplumber
-        with pdfplumber.open(io.BytesIO(data)) as pdf:
-            return "\n\n".join(p.extract_text() or "" for p in pdf.pages[:120])
     try:
-        t = await run_in_threadpool(text)
+        plain, cols = ("\n\n".join(x) for x in await run_in_threadpool(aspects.pages, data))
     except Exception as e:
         raise HTTPException(422, "We could not open this policy. Use a PDF that is not password protected.") from e
-    if len(t.strip()) < 50:
+    if len(plain.strip()) < 50:
         raise HTTPException(422, "This PDF has no readable text. Paste the room rent and co-payment clauses instead.")
-    return await run_in_threadpool(read_terms, t)
+    return await run_in_threadpool(read_terms, cols, plain)
 
 
 def profile(data: bytes, name: str) -> dict:
@@ -219,7 +213,7 @@ def profile(data: bytes, name: str) -> dict:
     text = "\n\n".join(plain)
     if len(text.strip()) < 200:
         raise HTTPException(422, "This PDF has no readable text. It may be a scan. Ask the insurer for the original PDF.")
-    r = read_terms(text)
+    r = read_terms("\n\n".join(cols), text)
     if r["insurer"] and re.search(r"\d{5}|^(?:policy|document|download|scan)\b", name, re.I):
         name = r["insurer"]                                          # a file name full of digits tells nobody which policy it is
     fields = {k: v["value"] for k, v in r["terms"].items() if k in Policy.model_fields and v["value"] is not None}
