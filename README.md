@@ -23,8 +23,18 @@ The other pages:
 
 ## Run it
 
+The trained models are too large for git, so they are a [release download](https://github.com/Pratyakshshm/ShortPaid/releases/tag/models-v1) (about 460 MB). Fetch them once after cloning:
+
 ```bash
-export POSTGRES_PASSWORD=choose-one
+git clone https://github.com/mrcode-31/ShortPaid.git && cd ShortPaid
+python scripts/get_models.py
+# no Python? docker run --rm -v "${PWD}:/app" -w /app python:3.13-slim python scripts/get_models.py
+```
+
+Then start the app:
+
+```bash
+export POSTGRES_PASSWORD=choose-one  # PowerShell: $env:POSTGRES_PASSWORD="choose-one"
 docker compose up --build            # http://localhost:8000
 ```
 
@@ -37,7 +47,7 @@ pip install -r requirements.txt      # WeasyPrint also needs Pango: apt install 
 uvicorn shortpaid.api:app --port 8000   # SQLite unless DATABASE_URL is set
 ```
 
-The trained models are in `models/`. To rebuild them: `pip install -r requirements-train.txt`, `python scripts/get_encoder.py`,
+To train the models yourself instead of downloading them: `pip install -r requirements-train.txt`, `python scripts/get_encoder.py`,
 then `scripts/train_classifier.py`, `scripts/train_layout.py` and `scripts/train_clauses.py final`.
 
 ### Language model (optional)
@@ -239,7 +249,7 @@ These sets are small, so one question moves a fresh score by 8 points.
 | `shortpaid/rag.py`, `llm.py` | Search with citations, model adapters |
 | `shortpaid/api.py`, `web/` | FastAPI service and Next.js app |
 | `scripts/` | Data generation, training and every benchmark above |
-| `tests/` | 161 tests, including property tests on the calculator |
+| `tests/` | 170 tests, including property tests on the calculator |
 
 `.github/workflows/ci.yml` runs the tests, the web build and a rule-inference benchmark that fails if accuracy drops.
 
