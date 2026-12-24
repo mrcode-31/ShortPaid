@@ -38,10 +38,10 @@ export POSTGRES_PASSWORD=choose-one  # PowerShell: $env:POSTGRES_PASSWORD="choos
 docker compose up --build            # http://localhost:8000
 ```
 
-Without Docker:
+Without Docker, on Python 3.12 (the text recognition package does not support newer versions):
 
 ```bash
-python -m venv .venv && . .venv/bin/activate
+python3.12 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt      # WeasyPrint also needs Pango: apt install libpango-1.0-0 libpangoft2-1.0-0
 (cd web && npm ci && npx next build)
 uvicorn shortpaid.api:app --port 8000   # SQLite unless DATABASE_URL is set
