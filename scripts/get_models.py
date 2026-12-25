@@ -1,8 +1,8 @@
-"""Download the five models the app uses from this repository's releases into models/ (about 460 MB). Needs only Python."""
+"""Download the six models the app uses from this repository's releases into models/ (about 460 MB). Needs only Python."""
 import hashlib, pathlib, tarfile, tempfile, urllib.request
 
-URL = "https://github.com/Pratyakshshm/ShortPaid/releases/download/models-v1/shortpaid-models.tar"
-SHA256 = "bd2efa0f187e0c5de651e986e6eddc09e6dff7645f74d3531ec61137cc0f8fe3"
+URL = "https://github.com/Pratyakshshm/ShortPaid/releases/download/models-v2/shortpaid-models-v2.tar.gz"
+SHA256 = "eb52bab89d6f8bdc0e1f627a15289264d2693d721fd0616eea66bd119c408414"
 MODELS = pathlib.Path(__file__).resolve().parent.parent / "models"
 
 with tempfile.TemporaryFile() as f:

@@ -23,7 +23,7 @@ The other pages:
 
 ## Run it
 
-The trained models are too large for git, so they are a [release download](https://github.com/Pratyakshshm/ShortPaid/releases/tag/models-v1) (about 460 MB). Fetch them once after cloning:
+The trained models are too large for git, so they are a [release download](https://github.com/Pratyakshshm/ShortPaid/releases/tag/models-v2) (about 460 MB). Fetch them once after cloning:
 
 ```bash
 git clone https://github.com/mrcode-31/ShortPaid.git && cd ShortPaid
