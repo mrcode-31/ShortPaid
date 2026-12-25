@@ -49,6 +49,7 @@ uvicorn shortpaid.api:app --port 8000   # SQLite unless DATABASE_URL is set
 
 To train the models yourself instead of downloading them: `pip install -r requirements-train.txt`, `python scripts/get_encoder.py`,
 then `scripts/train_classifier.py`, `scripts/train_layout.py`, `scripts/train_clauses.py final`, `scripts/train_verdict.py`, `scripts/train_reranker.py`, `scripts/train_ranker.py` and `scripts/train_search.py`.
+`scripts/shrink_models.py` stores the weights of the encoder and the small reranker in half precision, which changes their scores by less than 0.002.
 
 ### Language model (optional)
 
