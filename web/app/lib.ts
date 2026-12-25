@@ -87,7 +87,7 @@ export const catName: Record<Cat, [string, string]> = {
 };
 
 const words = {
-  check: ["Check a claim", "दावा जाँचें"], compare: ["Compare policies", "पॉलिसी तुलना"], port: ["Switch insurer", "कंपनी बदलें"], examples: ["Examples", "उदाहरण"], ask: ["Ask about the rules", "नियम पूछें"], tested: ["How it was tested", "जाँच के नतीजे"],
+  check: ["Check a claim", "दावा जाँचें"], compare: ["Compare policies", "पॉलिसी तुलना"], port: ["Switch insurer", "कंपनी बदलें"], examples: ["Examples", "उदाहरण"], ask: ["Ask about the rules", "नियम पूछें"],
   billed: ["Hospital bill", "अस्पताल का बिल"], paid: ["Insurer paid", "बीमा कंपनी ने दिया"], due: ["Policy allows", "पॉलिसी के अनुसार"], dispute: ["To dispute", "विवाद योग्य"], rest: ["Your share", "आपका हिस्सा"],
   why: ["How the insurer probably got its number", "बीमा कंपनी ने यह रकम कैसे निकाली होगी"], none: ["None of the usual rules explains it", "कोई सामान्य नियम कारण नहीं बताता"],
   questions: ["Answer this to narrow the result", "नतीजा पक्का करने के लिए जवाब दें"], lines: ["Every line of the bill", "बिल की हर मद"], item: ["Bill line", "मद"], type: ["Type", "प्रकार"],

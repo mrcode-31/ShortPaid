@@ -13,7 +13,6 @@ RUN python3 -m venv /venv && /venv/bin/pip install --no-cache-dir -r requirement
 ENV PATH=/venv/bin:$PATH
 COPY shortpaid/ shortpaid/
 COPY data/ data/
-COPY results/ results/
 COPY models/minilm/ models/minilm/
 COPY models/reranker/ models/reranker/
 COPY models/ranker/ models/ranker/

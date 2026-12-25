@@ -390,11 +390,6 @@ def samples():
     return json.loads((ROOT / "data" / "samples.json").read_text())
 
 
-@app.get("/api/results")
-def results():
-    return {p.stem: json.loads(p.read_text()) for p in sorted((ROOT / "results").glob("*.json"))}
-
-
 @app.get("/api/health")
 def health():
     return {"ok": True, "language_model": model().name if model() else None, "missing_models": minilm.missing()}

@@ -7,9 +7,8 @@ import Compare from "./compare";
 import Examples from "./examples";
 import { type Case, type Lang, type PolicyRead, t } from "./lib";
 import Port from "./port";
-import Tested from "./tested";
 
-const VIEWS = ["check", "compare", "port", "ask", "examples", "tested"] as const;
+const VIEWS = ["check", "compare", "port", "ask", "examples"] as const;
 type View = (typeof VIEWS)[number];
 
 export default function Page() {
@@ -43,7 +42,6 @@ export default function Page() {
         <div hidden={view !== "port"}><Port policies={policies} setPolicies={setPolicies} /></div>
         {view === "examples" && <Examples lang={lang} />}
         {view === "ask" && <Ask current={current} />}
-        {view === "tested" && <Tested />}
       </main>
       <footer><div className="wrap small soft">
         <p>ShortPaid estimates what a policy should pay. It is not legal advice, and it does not recommend any policy. Check every clause against your own documents before you act.</p>
