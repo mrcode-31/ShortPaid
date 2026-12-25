@@ -11,7 +11,7 @@ import re
 from collections import Counter
 from datetime import date, datetime
 
-from . import clausemodel, clauses, llm as llms
+from . import clausemodel, clauses, llm as llms, verdict
 
 INSURERS = {
     "Niva Bupa": r"niva bupa|max bupa", "Star Health": r"star health", "Care Health": r"care health|religare health", "HDFC ERGO": r"hdfc ergo", "ICICI Lombard": r"icici lombard",
@@ -31,7 +31,7 @@ OPTION = re.compile(r"^(?:\d{1,2}\.\s*)?([A-Za-z][^:\n]{2,70}?)\$?\s*[-:]?\s*\b(
 HEADING = re.compile(r"^(\d{1,2}(?:\.\d{1,2})*)\.?\s+([A-Z].{2,80})$")
 ITEM = re.compile(r"^(?:\(?[a-z]{1,4}\)|[a-z]\.|[ivx]{1,4}\.|\d{1,2}(?:\.\d{1,2})*[.)]|\d{1,2}(?:\.\d{1,2})+|[•♦●▪*]|note:|section )\s*", re.I)
 STRONG = r"pro-?rat|\bratio\b|rateabl|associated? medical|room rent[^.]*\d|co-?pay[^.]*\d|deductible[^.]*\d|sub-?limit|expenses not covered|non-?medical|non-?payable"
-CUE = re.compile(STRONG + r"|entitled (?:room )?category|room rent|\broom\b[^.]{0,40}\d+(?:\.\d+)?\s*%|room,? boarding|(?:costl|dear|expensive)\w*[^.]{0,20}room|room[^.]{0,30}(?:costl|dearer|more)|room type|single (?:private )?room|proportion|co-?pay|deductible|intensive care|\bicu\b|consumables|annexure i\b|sum insured per day|same (?:percentage|proportion|share)|own share|(?:room|accommodation|rent)[^.]{0,40}above", re.I)
+CUE = re.compile(STRONG + r"|entitled (?:room )?category|room rent|\broom\b[^.]{0,40}\d+(?:\.\d+)?\s*%|room,? boarding|(?:costl|dear|expensive)\w*[^.]{0,20}room|room[^.]{0,30}(?:costl|dearer|more)|room type|higher (?:room|category)|differential room|single (?:private )?room|proportion|co-?pay|deductible|intensive care|\bicu\b|consumables|annexure i\b|sum insured per day|same (?:percentage|proportion|share)|own share|(?:room|accommodation|rent)[^.]{0,40}above", re.I)
 SPECIAL = re.compile(r"higher room|room category|\bages?\b|aged|years|senior|non-?network|outside|zone|\bcit(?:y|ies)\b|\btier|re-?im|cataract|opted|choose|\boption|range of|depending|network|volunt|opting|treatment (?:for|of)|\b(?:silver|gold|platinum|diamond)\b|\d\s*%?\s*(?:/|or)\s*\d+(?:\.\d+)?\s*%", re.I)
 NO_ROOM_LIMIT = re.compile(r"room (?:rent|type|category)(?: capping| limit)?\s*[-:]?\s*(?:is )?(?:covered )?(?:up to\s+(?:the )?(?:base )?sum\b(?: insured)?|at actuals?|no (?:limit|cap(?:ping)?|sub-?limit|restriction)|any room)"
                            r"|no (?:limit|cap(?:ping)?|sub-?limit|restriction) (?:on|for) room(?: rent)?", re.I)
@@ -61,6 +61,10 @@ def certificate(text: str) -> dict:
         first, num, unit = (m[1], m[2], m[3]) if m[2] else (m[4], m[5], m[6])
         v = float(num.replace(",", "")) * {"l": 1e5, "c": 1e7}.get((unit or " ")[0].lower(), 1)
         kind = (first or "").strip().lower()
+        if len(text) > 6000 and m.start() > 1500 and re.search(r"illustrat|example|scenario", text[max(0, m.start() - 250):m.start()], re.I):
+            continue
+        if re.match(r"\s+\d[\d,.]* ?(?:lakhs?|lacs?|crores?)\b", text[m.end():m.end() + 30], re.I):
+            continue                                                 # a table with a column for each sum on sale
         if 50_000 <= v <= 1e8 and kind not in ("accident", "accidental", "death", "bonus", "previous", "booster"):
             sums.append((kind == "base", v, re.sub(r"\s+", " ", m[0][len(first or ""):] if kind != "base" else m[0]).strip()))
     front = text if len(text) < 60_000 else text[:15_000]            # a long wording has example dates further on
@@ -192,12 +196,17 @@ def only_sometimes(field, quote, passage, whole_document, plans=False):
 def _associated(text):
     """Does this policy's own definition keep medicines out of 'associated medical expenses'? The usual definition does."""
     d = re.search(r"associated? medical expenses\s+(?:shall |will )?(?:means?|includes?)([^.]*)", re.sub(r"\s+", " ", text), re.I)
-    return not (d and re.search(r"pharmac|medicines|drugs|implant|diagnos", d[1], re.I))
+    return not (d and any(not re.search(r"exclud|except|other than|\bnot\b", d[1][max(0, m.start() - 60):m.start()], re.I) for m in re.finditer(r"pharmac|medicines|drugs|implant", d[1], re.I)))
 
 
 MEDS = r"(?:pharmac\w*|medicines?|drugs?|implants?|diagnos\w*|consumables?|investigations?|tests?)"
-SHARE = r"(?:at the rate|limited to the charges) applicable to the entitled|proportion|pro-?rat|\bratio\b|rat(?:e)?abl|scaled? down|same (?:percentage|extent|share)|per ?cent(?:age)? of (?:the )?(?:other|remaining)"
-DEARER = r"higher|dearer|costl|expensive|exceed|more than|above|beyond|over (?:the|this|your)|greater than|upgrade|superior|eligible (?:room|rent|categor|limit|tariff)|(?:room|rent) limit"
+SHARE = r"(?:at the rate|limited to the charges) applicable to the entitled|as per the entitled (?:room )?(?:categor|rent|limit)|proportion|pro-?rat|\bratio\b|rat(?:e)?abl|scaled? down|same (?:percentage|extent|share)|per ?cent(?:age)? of (?:the )?(?:other|remaining)"
+DEARER = r"higher|dearer|costl|expensive|exceed|more than|above|beyond|over (?:the|this|your)|greater than|upgrade|superior|as per the entitled|eligible (?:room|rent|categor|limit|tariff)|(?:room|rent) limit"
+
+
+ADVICE = re.compile(r"most (?:of the )?(?:health )?(?:insurance )?policies|check your policy|choose your room carefully", re.I)      # a page of tips is not a rule
+PLAN_ONLY = re.compile(r"\b(?:[Ii]n case of|[Uu]nder|[Ff]or) (?:the )?(?!(?:Both|All|Any|Either)\b)[A-Z]\w+(?:(?:,| and| or)? [A-Z]\w+)* [Pp]lans?\b")
+OF_ONE_COVER = re.compile(r"\bAYUSH\b|domiciliary|maternity (?:benefit|expenses)|donor|day care treatment", re.I)
 
 
 def room_scope(passage_list, text):
@@ -205,13 +214,24 @@ def room_scope(passage_list, text):
     Each passage about a costlier room is read as a whole, because the answer is often split over two sentences."""
     best = None
     for p in passage_list:
-        p = re.sub(r"\b(rs|no)\.", r"\1", p, flags=re.I)
+        p = re.sub(r"\b(rs|no)\.", r"\1", re.sub(r"\s*[\uf000-\uf0ff•●▪]\s*", " ", p), flags=re.I)
+        p = re.sub(r"\b(Associated?)(?: \(?[a-z]\) [^.]{0,30}?(?=Medical Expenses)|\W*$)", r"\1 Medical Expenses", p).replace("Medical Expenses" * 2, "Medical Expenses")      # cut in two by the next column
         parts = [x.strip() for x in re.split(r"(?<=[a-z)\d])[.;]\s+(?=[A-Z(])", p) if x.strip()]
         parts[:1] = [re.sub(r"^(?:[\d.]+ )?(?:[A-Z]{3,}[ :-]+){1,6}(?=[A-Z][a-z])", "", x) for x in parts[:1]]      # a printed heading is not the rule
         for i, x in enumerate(parts):
-            if re.search(r"(?:apart from|other than|except(?: for)?)[^.]{0,20}associated? medical[^.]{0,40}no other", x, re.I):
+            if re.search(r"(?:apart from|other than|except(?: for)?)[^.]{0,20}associated? medical[^.]{0,40}no other|\bnot?\b[^.]{0,80}proportionate deductions? other than[^.]{0,30}associated? medical", x, re.I):
                 return {"value": "associated", "quote": x}
             about = " ".join(parts[max(i - 1, 0):i + 2])
+            if re.search(r"following co-?\s?pay|co-?\s?pay(?:ment)?s?(?: percentage)?[^.]{0,60}(?:shall|will) (?:be )?appl", x, re.I) and not re.search(r"proportion|pro-?rat|rat(?:e)?abl", x, re.I):
+                continue                                             # a co-payment for a dearer room is a co-payment, for some rooms only
+            if re.search(r"options? available|default option|on availing this|modification option", about, re.I) or OF_ONE_COVER.search(x):
+                continue
+            if ADVICE.search(about):
+                continue
+            if PLAN_ONLY.search(x):
+                continue                                             # for the buyers of some plans
+            if re.match(r"[^.]{0,80}associated? medical expenses[^.]{0,12}\bmeans? proportion", x, re.I):
+                continue                                             # a muddled definition, not the rule
             if clauses.NOT_ROOM.search(x) or not re.search(r"room|accommodat|\brent|tariff|\b\d\.\d", about, re.I) or not re.search(DEARER + "|differen|extra|excess|associated? medical", about, re.I):
                 continue
             rest = ". ".join(parts[i:i + 2])                          # this sentence and the one that qualifies it
@@ -221,26 +241,28 @@ def room_scope(passage_list, text):
                 only = none = m if not re.search(SHARE, rest, re.I) else none
             if re.search(r"differential billing", x, re.I) and not re.search(SHARE + "[^.]*paid|payable", x, re.I):
                 none = None                                          # "not applied in hospitals without differential billing" is an exception, not the rule
-            spared = re.search(rf"\b(?:not|exclud\w*|except|other than|without|excluding)\b(?:(?!includ)[^.])*\b{MEDS}|\b{MEDS}[^.]*(?:\b(?:is|are|will|shall|be)\b[^.]{{0,20}}\b(?:not|excluded|unaffected)\b|in full|at actuals|as billed)", rest, re.I)
+            spared = re.search(rf"\b(?:not|exclud\w*|except|other than|without|excluding)\b(?:(?!includ)[^.])*\b{MEDS}|\b{MEDS}[^.]*(?:\b(?:is|are|will|shall|be)\b[^.]{{0,20}}\b(?:not|excluded|unaffected)\b|in full|at actuals|as billed|actual amounts?)", rest, re.I)
             whole = re.search(rf"\b(?:all|every|entire|whole|each|total|any)\b(?: \w+){{0,3}} (?:expenses?|charges?|items?|heads?|bill|claim|costs?|amount)|including (?:\w+[, ]+)*{MEDS}|whatever the head|across the bill", rest, re.I)
+            if re.search(r"\bvariable medical expenses", x, re.I):
+                spared = True                                        # Religare's name for what changes with the room
             heads = re.search(r"associated? medical|nursing|doctor|surgeon|theatre|practitioner|professional fee", rest, re.I)
             if m := re.search(rf"exception of[^.]*?\b{MEDS}[^.]*", rest, re.I):      # "with the exception of medicines and implants" still cuts tests and disposables
                 spared = m if len({h.lower()[:5] for h in re.findall(MEDS, m[0].split("payable")[0].split("effected")[0], re.I)}) > 2 else None
-            if whole and spared and len({h.lower()[:5] for h in re.findall(MEDS, spared[0], re.I)}) == 1 and re.search("medic|drug|pharm", spared[0], re.I):
+            if whole and spared and spared is not True and len({h.lower()[:5] for h in re.findall(MEDS, spared[0], re.I)}) == 1 and re.search("medic|drug|pharm", spared[0], re.I):
                 spared = None                                        # "all other expenses except medicines" still cuts tests, implants and disposables
             if re.search(r"(?:expenses|charges)[^.]{0,20}which vary (?:based|depending) on the room", x, re.I):
                 spared = spared or True                              # only what changes with the room is cut
             named = re.search(rf"(?:proportion|rat(?:e)?abl[ey]|pro-?rat\w*)(?: \w+){{0,2}} of (?:the )?(?:total )?associated? medical", x, re.I)
-            none = None if named else none                           # two printed columns read as one line can put a stray "not" nearby
+            none = None if named and not re.search(r"\bneed not bear\b[^.]{0,20}(?:proportion|rat(?:e)?abl|pro-?rat)", x, re.I) else none      # two printed columns read as one line can put a stray "not" nearby
             value = None
             if re.search(SHARE, x, re.I) and not (none and re.search(r"\b(?:no|not|without|never)\b[^.]{0,30}(?:proportion|pro-?rat)", x, re.I)):
                 if re.search(r"associated? medical", rest, re.I):
-                    value = "associated" if _associated(text) else "all"
+                    value = "associated" if spared or _associated(text) else "all"
                 else:
                     value = "associated" if spared else "all" if whole else "associated" if heads else "all"
             elif only and (none or re.search(r"\bonly\b", x, re.I)) or none and re.search(r"\b(?:no|not|without|never)\b[^.]{0,30}(?:proportion|pro-?rat)", x, re.I) and not re.search(r"differential billing|hospitals? (?:which|that|where)", x, re.I):
                 value = "room_only"
-            if value and (best is None or value == "associated" and best[0] == "all" and re.search(r"associated? medical", rest, re.I)):
+            if value and (best is None or value == "associated" and best[0] == "all" and (re.search(r"associated? medical", rest, re.I) or _overlap(x, best[1]))):
                 best = (value, x)
     return best and {"value": best[0], "quote": best[1]}
 
@@ -258,12 +280,11 @@ def treatment_limits(text):
     return list(out.values())[:12]
 
 
-def second_reading(terms, sometimes, limits, text, options, certain, reader, plans=False):
+def second_reading(terms, sometimes, limits, seen, text, certain, plans=False):
     """Check and complete what the patterns found with the trained clause reader. It works on wording the patterns have never met.
 
     A number the reader is sure means something else, or holds only for some people, is not filled in. A rule the
     patterns missed is added when the reader is sure and the document gives one answer."""
-    seen = clausemodel.read("\n".join(_items(text, options)[0]), reader)
     by_field: dict = {}
     short = len(text) < clausemodel.SHORT
     for n in seen["numbers"]:
@@ -272,17 +293,19 @@ def second_reading(terms, sometimes, limits, text, options, certain, reader, pla
     for base in ("room_cap", "icu_cap"):                             # "1% or at most Rs. 7,500" is one rule, so what limits one half limits the other
         pair = by_field.get(base, []) + by_field.get(base + "_pct", [])
         for n in pair:
-            if only_sometimes(base, n["quote"], n["text"], len(text) > 6000, plans) or any(m["some"] > .5 and abs(m["at"] - n["at"]) < 120 for m in pair):
+            if only_sometimes(base, n["quote"], n["text"], len(text) > 6000, plans) or any(m["some"] > (.8 if short else .5) and abs(m["at"] - n["at"]) < 120 for m in pair):
                 n["some"] = max(n["some"], .9)
             before, after = n["text"].split("[ ", 1)[0], n["text"].split(" ]", 1)[-1]
             if not n["pct"] and re.search(r"\d\s*$", before) and n["text"].split("[ ", 1)[1][:1].isdigit() or re.match(r"\s*\d[\d,]{2,}(?!\s*%)", after):
                 n["some"] = .9                                       # a column for each sum insured
     rents = [n for f in ("room_cap", "room_cap_pct", "icu_cap", "icu_cap_pct") for n in by_field.get(f, [])]
     for n in [n for n in rents if n["some"] <= .5]:                  # a room limit for one plan is followed by the ICU limit of the same plan
-        if any(m["some"] > .5 and m["field"][:4] != n["field"][:4] and 0 < n["at"] - m["at"] < 320 for m in rents):
+        if any(m["some"] > (.8 if short else .5) and m["field"][:4] != n["field"][:4] and 0 < n["at"] - m["at"] < 320 for m in rents):
             n["some"] = .95
     for n in by_field.get("copay_pct", []):
         if re.match(r"[^.%]{0,40}\b(?:nil|not applicable)\b", n["text"].split(" ]", 1)[-1], re.I):      # a table with a column for each plan
+            n["some"] = .95
+        if re.search(r"\bvolunt\w+ (?:co-?\s?pay|deduct)|\] ?/ ?\d|\d ?% ?/ ?\[", n["quote"] + n["text"][max(0, n["text"].index("[ ") - 12):n["text"].index(" ]") + 8], re.I):      # a share the buyer chooses
             n["some"] = .95
         if re.search(r"(?:not exceed|up ?to|maximum(?: of)?)\s*$", n["text"].split("[ ", 1)[0], re.I):                      # the most it could be, not what it is
             n["some"] = .95
@@ -290,6 +313,8 @@ def second_reading(terms, sometimes, limits, text, options, certain, reader, pla
             n["some"] = .95
         if re.search(r"\b(?:under|for) (?:this |the )?[^.]{0,45}\b(?:benefit|cover|section|extension)\b[^.]{0,40}$", n["text"].split("[ ", 1)[0], re.I):
             n["some"] = .95
+        if short and n["some"] > .05 and not re.search(r"(?:whatever|regardless|irrespective|any|all)[^.]{0,20}\bages?\b", n["quote"], re.I) and re.search(r"\bage[ds]?\b|\d years|\bzone\b|\btier\b|outside|\bcit(?:y|ies)\b|network|\bsenior", n["quote"], re.I):
+            n["some"] = .95                                          # in a short document the reader is less sure about this than it should be
     for n in by_field.get("deductible", []):
         if re.search(r"illustrat|example|scenario|\bcase \d|perils?\b|\bproperty\b", n["text"], re.I):
             n["some"] = .95
@@ -357,22 +382,75 @@ def _money(v):
     return r"(?<![\d.,])" + r",?".join(n) + r"(?:\.00)?(?!,?\d)"
 
 
-OTHER_SUM = re.compile(r"check-?ups?|shared (?:room|accommodation)|\bcash\b|allowance|attendant|ambulance|sum insured(?: of| is|:)?$|insured$|per policy period|bonus[^.)]{0,25}$|slabs? of$|vaccin", re.I)
-PER_BUYER = re.compile(r"^(?:[^.]|\.\d){0,60}?\b(?:for|under|in case of)\b(?:[^.]|\.\d){0,30}?(?:lakhs?\b|lacs?\b|threshold|\bsi\b|sum insured (?:of|up ?to|above|below)|\bplans?\b|class|cities)|^[^.]{0,60}\brespectively", re.I)
+OTHER_SUM = re.compile(r"benefit shall be paid|check-?ups?|shared (?:room|accommodation)|\bcash\b|allowance|attendant|ambulance|sum insured(?: of| is|:)?$|insured$|per policy period|bonus[^.)]{0,25}$|slabs? of$|vaccin", re.I)
+PER_BUYER = re.compile(r"^(?:[^.]|\.\d){0,60}?\b(?:for|under|in case of)\b(?:[^.]|\.\d){0,30}?(?:lakhs?\b|lacs?\b|threshold|\bsi\b|sum insured (?:of|up ?to|above|below)|\bplans?\b|class|cities)|^[^.]{0,60}\brespectively|^[^.]{0,85}\bin (?:class|tier|zone|metro|[a-c] class|other (?:cities|locations|places))", re.I)
 TABLE = re.compile(r"sum insured (?:\([^)]*\) ?)?(?:room rent )?limits?\b|limits? given below|as per the table|(?:rs|inr|₹)\s*[\d,]+(?:/-)? to (?:rs|inr|₹)\s*[\d,]+(?:/-)?|lakhs? sum insured|lacs? sum insured", re.I)
-EXTRA = re.compile(r"on availing this|on opting|additional premium|waived with|optional cover|\bif opted|add-?on\b", re.I)
-AGE_OR_CHOICE = re.compile(r"\bage[ds]?\b|\bentry\b|\byears\b|as the case may be|\boption(?:al|s)?\b|volunt|\badd-?on\b|major illness|\bzone\b|non-?network|\bsuch claims?\b", re.I)
+EXTRA = re.compile(r"schedule states|on availing this|on opting|additional premium|waived with|optional cover|\bif opted|add[- ]?on\b", re.I)
+AGE_OR_CHOICE = re.compile(r"\b(?:second|third|fourth) claim|\bage[ds]?\b|\bentry\b|\byears\b|as the case may be|\boption(?:al|s)?\b|volunt|\badd-?on\b|major illness|\bzone\b|non-?network|\bsuch claims?\b", re.I)
+OF_A_PLAN = re.compile(r"\b(?:[Uu]nder|[Ff]or) (?:the )?(?!(?:Both|All|Any|Either)\b)(?:[A-Z][\w-]+(?:, | and | & | ))+[Pp]lans?\b.{0,200}?(?:following|below|\b(?:reimburse|pay)ment of)")      # what follows is for the buyers of that plan
+NEXT_COLUMN = re.compile(r"^[^.]{0,45}?(?:sum insured|\bs\.?i\b)(?: per day)?\s*(?:\(?limit included[^)]*\)?\s*)?(?:covered up ?to|single private|no (?:restriction|limit|sub-?limit)|at actuals?|any room|up ?to (?:the )?sum insured)", re.I)      # another plan's answer, printed beside it
+AGE_AT_ENTRY = re.compile(r"whose age at the time of (?:first )?entry.{0,60}?\b[4-7]\d|fresh as well as (?:for )?(?:the )?(?:renewal policies|policies subsequently renewed) for (?:the )?insured persons?\b", re.I)
+ONE_ILLNESS = re.compile(r"pre-?existing|relating to|in respect of|arising (?:out of|from)|diabetes|hypertension", re.I)
 SUMS = re.compile(r"(?<![\d,])\d{1,2},\d\d,000\b")
+
+
+def one_sum(flat):
+    """The sum insured when the product is sold with one only: 'shall not exceed the Sum Insured of Rs. 30,000 per person or family'."""
+    found = {}
+    for m in re.finditer(rf"sum (?:insured|assured)\s*(?:of|:|is|shall be)?\s*(?:{RUPEES}|`)\s*(\d[\d,]*)\s*(lakhs?|lacs?)?(?:/ ?-?)?\s*(?:\([^)]*\) ?)?(?:per|for (?:each|the|a|one)) (?:insured |eligible )?(?:person|family|member|individual)", flat, re.I):
+        if not re.search(r"illustration", flat[max(0, m.start() - 900):m.end() + 100], re.I):      # the printed example of three families is not the buyer's
+            found.setdefault(float(m[1].replace(",", "")) * (1e5 if m[2] else 1), m[0])
+    if len(found) == 1 and 1000 <= (v := next(iter(found))) <= 1e7:
+        return {"value": v, "quote": found[v]}
+    return None
 
 
 def everybody_pays(flat):
     """The share every buyer pays on every claim: 'This policy is subject to co-payment of 20% of each and every claim'."""
     out = {}
+    flat = re.sub(r"(\d ?%) ?\((?:[a-z]+[ -]){1,3}(?:per ?cent(?:age)?|%)\)", r"\1", flat, flags=re.I)      # "20% (twenty per cent)"
+    for m in re.finditer(r"(\d{1,2}) ?%,? (?:(?:mandatory |compulsory )?co-?pay(?:ment)? )?(?:as mentioned in the policy schedule[^,.]{0,40}, )?(?:is |shall be |will be )?applicable on (?:each and every|every|all) (?:eligible |admissible )?claims?\b(?! under (?:this|the) (?:benefit|section|cover))|each and every (?:admissible |eligible )?claim (?:is|will be|shall be) subject to (?:an? )?co-?pay(?:ment)? of (\d{1,2}) ?%|co-?pay(?:ment)?:? ?(?:of |(?:the )?insured (?:has to|shall|will) bear )?(\d{1,2}) ?% (?:will be |shall be |is )?(?:applicable )?(?:for|on|of (?:the )?admissible claim(?: amount)? in) each and every claim\b(?= (?:under|in) (?:the|this) policy|[.;])", flat, re.I):
+        around = re.split(r"(?=\b(?:mandatory|compulsory) co-?pay)", flat[max(0, m.start() - 90):m.start()], flags=re.I)[-1] + " | " + re.split(r"\.\s|\bi{1,3}[.)]|\band \d|\s[b-h]\) ", flat[m.end():m.end() + 130])[0]
+        around += " as an option" if re.match(r"\W{0,3}(?:in case|if|where|when|arising|incurred (?:in|at|outside))\b", flat[m.end():m.end() + 30], re.I) else ""
+        around = re.sub(r"(?:irrespective|regardless) of (?:the )?age(?: (?:of|at) entry)?|(?:shall |will )?ha(?:ve|s) (?:an|the) option\b", "", around, flags=re.I)      # a share the buyer may change later still holds until then
+        if re.search(r"co-?pay", around + m[0], re.I):
+            out.setdefault(float(m[1] or m[2] or m[3]), []).append((m[0][:200], bool(AGE_OR_CHOICE.search(around) or ONE_ILLNESS.search(around) or PLAN_ONLY.search(around))))
     for m in re.finditer(r"policy (?:is|will be|shall be) subject to (?:an? )?(?:(?:compulsory |mandatory )?co-?pay(?:ment)? of (\d{1,2}) ?%|(\d{1,2}) ?% (?:base |compulsory |mandatory )?co-?pay(?:ment)?)([^.]{0,320})", flat, re.I):
         v = float(m[1] or m[2])
-        out.setdefault(v, []).append((m[0][:200], bool(AGE_OR_CHOICE.search(re.split(r"\b(?:means|company|condition)\b", m[3], flags=re.I)[0]))))
+        out.setdefault(v, []).append((m[0][:200], bool(AGE_OR_CHOICE.search(re.split(r"\b(?:means|company|condition)\b", m[3], flags=re.I)[0]) or ONE_ILLNESS.search(flat[max(0, m.start() - 70):m.start()]))))
+    for m in re.finditer(r"(?:you|the insured(?: person)?) (?:shall|will|must|has to|have to) bear (?:an? )?(?:compulsory |mandatory )?co-?\s?pay(?:ment)? of (\d{1,2}) ?% (?:of|on) (?:the |all |each )?(?:final |total )?(?:claims? admissible|admissible claims?|claims?)( amount)?([^.]{0,60})", flat, re.I):
+        if not AGE_OR_CHOICE.search(flat[max(0, m.start() - 25):m.start()] + m[3]) and not re.search(r"\bif\b|\bfor\b|\bin case\b", m[3], re.I):
+            out.setdefault(float(m[1]), []).append((m[0][:200], bool(ONE_ILLNESS.search(flat[max(0, m.start() - 70):m.end()]))))
+    for m in re.finditer(r"co-?\s?pay(?:ment)?\b[^.]{0,60}(?:company|insurer|we|our)\W{0,3}s?\b[^.]{0,30}(?:liability|pay)[^.]{0,120}?(\d\d) ?% of (?:the )?(?:total )?admissible (?:claim|amount)", flat, re.I):
+        if 50 <= int(m[1]) < 100:                                    # "the company will pay 90% of the admissible claim"
+            around = flat[max(0, m.start() - 70):m.start()] + m[0]
+            out.setdefault(100. - int(m[1]), []).append((m[0][:200], bool(AGE_OR_CHOICE.search(around) or ONE_ILLNESS.search(around))))
     fixed = [(v, hits[0][0]) for v, hits in out.items() if not any(x for _, x in hits)]
     return {"value": fixed[0][0], "quote": fixed[0][1]} if len(fixed) == 1 else None
+
+
+def same_for_every_sum(flat):
+    """{field: {value, quote}} for a share that a table repeats unchanged for each sum insured: 'up to 5 lakhs: 2%, 6 to 10 lakhs: 2%'."""
+    out = {}
+    for f, begin, end in (("room_cap_pct", r"\br ?oom(?: rent)?,? ?(?:boarding|&|and|charges|\()", r"intensive|\bicu\b|surgeon"), ("icu_cap_pct", r"intensive care|\bicu\b", r"surgeon|an(?:a)?esth|\broom rent")):
+        for m in re.finditer(begin, flat, re.I):
+            part = re.split(end, flat[m.end():m.end() + 900], maxsplit=1, flags=re.I)[0]
+            steps = re.findall(r"(?:sum insured|\bs\.?i\.?)(?: of| up ?to)?:? (?:inr|rs|₹)?\.? ?[\d, &/and]*\d ?(?:lakh|lac)", part, re.I)
+            shares = re.findall(r"(\d{1,2}(?:\.\d+)?) ?% [^%]{0,90}?sum insured", part, re.I)
+            if len(steps) > 1 and len(shares) == len(steps) and len(set(shares)) == 1:
+                out[f] = {"value": float(shares[0]), "quote": flat[m.start():m.end() + len(part)][:400]}
+            shares = re.findall(r"(?<![\d.])(\d{1,2}(?:\.\d+)?) ?% of the\b", part[:500], re.I)      # four plans in four columns, all "1% of the sum insured"
+            if len(shares) > 2 and len(set(shares)) == 1 and len(re.findall(r"insured", part[:500], re.I)) >= len(shares) - 1 and not steps and not re.search(rf"actual|no (?:limit|restriction)|{RUPEES} ?\d|private|any room|\d ?% of (?!the)", part[:500], re.I):
+                out[f] = {"value": float(shares[0]), "quote": flat[m.start():m.end() + len(part)][:400]}
+    return out
+
+
+def other_plan_differs(flat):
+    """True when the document gives the room limit twice, once as one figure for everybody and once as a table for a dearer
+    plan: '2% of the sum insured' and, under Gold Plan, 'as per the limits given below ... Private Single A/c Room'."""
+    rows = [flat[m.end():m.end() + 330] for m in re.finditer(r"\broom,? (?:rent, )?boarding,?(?: and| &)? nursing (?:charges|expenses)", flat, re.I)]
+    table = [bool(re.search(r"limits? given below", r[:130], re.I) and re.search(r"single[^.]{0,25}room", r, re.I)) for r in rows]
+    return any(table) and not all(table) and bool(re.search(r"\bgold plan is opted\b|\b\w+ plan is opted\b", flat, re.I))
 
 
 def second_look(field, value, quote, flat):
@@ -380,10 +458,14 @@ def second_look(field, value, quote, flat):
     for some buyers, None when nothing speaks against it."""
     number = _money(value) + (r"\s*(?:%|per ?cent)" if field.endswith("_pct") else "")
     if field == "copay_pct":
-        if re.search(r"whose age at the time of (?:first )?entry.{0,60}?\b[4-7]\d", flat, re.I) and not re.search(r"\ball claims\b", quote, re.I):
+        if AGE_AT_ENTRY.search(flat) and not re.search(r"\ball claims\b", quote, re.I):
             return "some"                                            # the age may be printed in the next column
         for m in re.finditer(number, flat, re.I):
-            if re.search(r"illness(?:es)?\s+co-?pay\w*[^.]{0,8}$", flat[max(0, m.start() - 60):m.start()], re.I):
+            if re.search(r"for claims? (?:of|relating to|arising)[^.]{0,120}$|any of the following (?:illness|surger|disease)[^.]{0,80}$|add[- ]?on:[^:]{0,120}$", flat[max(0, m.start() - 170):m.start()], re.I):
+                return "some"
+            if re.search(r"co-?pay", flat[max(0, m.start() - 60):m.end() + 60], re.I) and re.search(r"\b(?:this|the) benefit (?:is|shall|will|can|may)\b|under this (?:benefit|cover)\b", flat[max(0, m.start() - 200):m.end() + 160], re.I):
+                return "some"                                        # the terms of one benefit, such as treatment abroad
+            if re.search(r"illness(?:es)?\s+co-?pay\w*[^.]{0,8}$|(?:second|third|fourth) claims?\W{0,3}$", flat[max(0, m.start() - 60):m.start()], re.I):
                 return "some"
             if re.search(r"co-?pay", flat[max(0, m.start() - 60):m.end() + 60], re.I) and AGE_OR_CHOICE.search(re.split(r"\.\s", flat[m.end():m.end() + 300])[0]):
                 return "some"
@@ -403,9 +485,15 @@ def second_look(field, value, quote, flat):
     lead = re.sub(rf"(?:\s|{RUPEES}|[(:-])+$", "", before, flags=re.I)
     if OTHER_SUM.search(lead[-75:]) or re.search(r"block of|check-?up|fourth year|claim-?free|^[\s/-]*of (?:the )?deductible", after, re.I):
         return "other"
+    long_before = flat[max(0, m.start() - 420):m.start()]
+    if OF_A_PLAN.search(long_before) or NEXT_COLUMN.search(after) or re.search(r"\bactuals?\s+actuals?\b", after, re.I) or re.search(r"sum insured (?:less than|below|above|up ?to) [^.:]{0,25}$", lead, re.I) or re.search(r"(?:sum insured|\bs\.?i\.?) (?:of |up ?to )?(?:rs |inr |₹ ?)?[\d, &/and]*\d ?(?:lakhs?|lacs?)(?: and above)? ?:?(?: up ?to)?$", lead, re.I) or re.search(r"^\s*(?:,|or|/) ?\d{1,2}(?:\.\d+)? ?%", after) or re.search(r"\d ?% ?(?:,|or|/)$", before.rstrip()) or re.search(r"\bfor (?:a )?sum insured (?:of |up ?to )?(?:rs ?|inr ?|₹ ?)?\d[^.]{0,90}$", before, re.I) or re.search(r"\bexample\b|\be\.g\b|illustrat", before[-110:], re.I) or re.search(r"applicable (?:only )?(?:for|to) sum insured[^.]{0,20}(?:lakh|lac|\d,\d\d,)", long_before, re.I):
+        return "some"
     if len(SUMS.findall(before + after)) > 1 or PER_BUYER.search(after) or TABLE.search(before) or EXTRA.search(flat[max(0, m.start() - 330):m.start()]) or EXTRA.search(after[:60]):
         return "some"
     return None
+
+
+TRACE = None
 
 
 def read(text: str, model=None, reader="installed", plain: str | None = None) -> dict:
@@ -425,6 +513,10 @@ def read(text: str, model=None, reader="installed", plain: str | None = None) ->
                 got = {}
         for k, v in clauses.fill_gaps(got, p).items():
             v = {**v, "quote": v["quote"] or p}
+            if k == "room_scope" and ADVICE.search(v["quote"]):
+                continue
+            if k in ("icu_cap", "room_cap") and re.search(r"ambulance", v["quote"], re.I):
+                continue                                             # the next row of the table
             if k in cert["terms"] or k in found or k.startswith("room_cap") and re.search(r"intensive|\bicu\b", v["quote"], re.I) and not re.search(r"room rent", v["quote"], re.I):
                 continue
             if only_sometimes(k, v["quote"], p, whole, plans):
@@ -443,11 +535,15 @@ def read(text: str, model=None, reader="installed", plain: str | None = None) ->
     if scope := room_scope(todo or [text[:900]], text):               # reads more wordings than the clause patterns
         terms["room_scope"] = scope
     by_treatment = treatment_limits(text)
+    by_pattern, by_pattern_doubt, seen = dict(terms), list(sometimes), None
     reader = clausemodel.load() if reader == "installed" else reader
     if reader:
-        rule = second_reading(terms, sometimes, by_treatment, text, cert["options"], cert["terms"], reader, plans)
+        seen = clausemodel.read("\n".join(_items(text, cert["options"])[0]), reader)
+        rule = second_reading(terms, sometimes, by_treatment, seen, text, cert["terms"], plans)
         if len(text) < clausemodel.SHORT and not any(terms.get(k, {}).get("value") for k in ("room_cap", "room_cap_pct")):
             rule = None                                              # no room limit to exceed
+        if rule and PLAN_ONLY.search(rule["quote"]):
+            rule = None
         if rule and rule["sure"] > SURE and ("room_scope" not in terms or rule["sure"] > .95 and rule["value"] == "associated" and re.search(r"associated? medical", rule["quote"], re.I)
                                              and terms["room_scope"]["value"] == "all"):
             terms["room_scope"] = {"value": rule["value"], "quote": rule["quote"][:400]}
@@ -455,15 +551,51 @@ def read(text: str, model=None, reader="installed", plain: str | None = None) ->
             terms["room_scope"] = {"value": rule["value"], "quote": rule["quote"][:400], "check": True}
     flat = re.sub(r"\b(rs|no)\.", r"\1", re.sub(r"\s+", " ", text), flags=re.I)
     if whole:
-        if "copay_pct" not in cert["terms"] and (share := everybody_pays(flat)):
+        if terms.get("room_scope", {}).get("value") and (at := flat.lower().find(re.sub(r"\s+", " ", terms["room_scope"]["quote"]).lower()[:60])) >= 0 and (re.search(r"availing this option|stands? modified|if this optional (?:benefit|cover) is opted|by (?:choosing|opting(?: for)?) this (?:optional )?(?:cover|benefit)", flat[max(0, at - 450):at], re.I) or re.search(r"\bif this (?:optional )?cover is not opted|in case this (?:optional )?(?:cover|benefit) is not opted", flat[at:at + 1300], re.I)):
+            del terms["room_scope"]                                  # part of an option
+        if PLAN_ONLY.search(terms.get("room_scope", {}).get("quote", "")):
+            del terms["room_scope"]
+        if "sum_insured" not in terms and (one := one_sum(flat)):
+            terms["sum_insured"] = one
+        share = everybody_pays(flat) if "copay_pct" not in cert["terms"] else None
+        if share and AGE_AT_ENTRY.search(flat) and not re.search(r"\b(?:all|any) claims\b", flat[max(0, (at := flat.find(share["quote"][:60])) - 20):at + 160], re.I):
+            sometimes.insert(0, {"field": "copay_pct", **share})
+            share = None
+        if share:
             terms["copay_pct"] = share
         for k in ("room_cap", "room_cap_pct", "icu_cap", "icu_cap_pct", "copay_pct", "deductible"):
             t = terms.get(k)
             # a line of a published table can look like a certificate; a real one has a start date
-            if t and t["value"] and (k not in cert["terms"] or "starts" not in cert) and (why := second_look(k, t["value"], t["quote"], flat)):
+            if t and t["value"] and t is not share and (k not in cert["terms"] or "starts" not in cert) and (why := second_look(k, t["value"], t["quote"], flat)):
                 del terms[k]
                 if why == "some":
                     sometimes.insert(0, {"field": k, "value": t["value"], "quote": t["quote"][:400]})
+        steady = {k: v for k, v in same_for_every_sum(flat).items() if k not in cert["terms"]}
+        two_plans = "starts" not in cert and other_plan_differs(flat)
+        terms.update(steady)
+    if whole and seen:                                               # weigh everything said so far, one value per rule or none
+        proposed = verdict.candidates(seen, by_pattern, by_pattern_doubt, terms, sometimes, second_look, clausemodel.plausible, flat, plans)
+        if TRACE is not None:
+            TRACE.append(proposed)
+        fixed = {k for k in cert["terms"] if "starts" in cert} | ({"copay_pct"} if share else set()) | set(steady)
+        for f, best in verdict.decide(proposed).items():
+            if f in fixed or f in terms and terms[f].get("value") is None:
+                continue
+            old = terms.get(f)
+            if best is None and old and old["value"]:
+                del terms[f]
+                sometimes.insert(0, {"field": f, "value": old["value"], "quote": old["quote"][:400]})
+            elif best and not (old and old["value"] == best["value"]):
+                terms[f] = {"value": best["value"], "quote": best["quote"][:400], **({} if best["sure"] > .7 else {"check": True})}
+    if whole and "icu_cap_pct" in terms and "room_cap_pct" not in terms and "icu_cap_pct" not in cert["terms"] and terms["icu_cap_pct"]["value"]:
+        for x in sometimes:                                          # "room rent 2%, ICU 4%" stand together, so what limits one limits the other
+            if x["field"] == "room_cap_pct" and re.search(rf"(?<![\d.]){x['value']:g} ?%[^.%]{{0,25}}\bicu\b[^.%]{{0,12}}{terms['icu_cap_pct']['value']:g} ?%", flat, re.I):
+                sometimes.insert(0, {"field": "icu_cap_pct", "value": terms["icu_cap_pct"]["value"], "quote": terms.pop("icu_cap_pct")["quote"][:400]})
+                break
+    if whole and two_plans:
+        for k in ("room_cap", "room_cap_pct"):
+            if k in terms and k not in cert["terms"] and terms[k]["value"]:
+                sometimes.insert(0, {"field": k, "value": terms[k]["value"], "quote": terms.pop(k)["quote"][:400]})
     limits = [terms[k] for k in ("room_cap", "room_cap_pct") if terms.get(k, {}).get("value")]
     if limits and re.search(r"nursing (?:expense|charge|care)|\b(?:bed|board\w*|food|room)\b[^.]{0,30}(?:,|\band|\bincluding|\binclusive of) nursing\b(?! home)", limits[0]["quote"], re.I):
         terms["cap_includes_nursing"] = {"value": True, "quote": limits[0]["quote"]}

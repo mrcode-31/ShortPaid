@@ -62,7 +62,9 @@ def tagger():
 
 @lru_cache
 def index():
-    return rag.Index(minilm.Embedder(), rerank=minilm.Reranker() if (minilm.MODELS / "reranker/model.onnx").exists() else None)
+    small = minilm.Reranker("reranker") if (minilm.MODELS / "reranker/model.onnx").exists() else None
+    large = minilm.Reranker("ranker") if (minilm.MODELS / "ranker/model.onnx").exists() else None
+    return rag.Index(minilm.Embedder(), rerank=small, ranker=large)
 
 
 @lru_cache
@@ -294,7 +296,7 @@ class SearchIn(BaseModel):
 @app.post("/api/ask-policies")
 def ask_policies(x: SearchIn):
     ix = index()
-    return {"answers": search.ask(x.question, [(n, [c.model_dump() for c in cs[:500]]) for n, cs in x.policies], ix.embed, ix.rerank)}
+    return {"answers": search.ask(x.question, [(n, [c.model_dump() for c in cs[:500]]) for n, cs in x.policies], ix.embed, ix.rerank, topics=ix.topics, ranker=ix.ranker, llm=model())}
 
 
 class LabelIn(BaseModel):

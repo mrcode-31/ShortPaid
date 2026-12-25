@@ -48,11 +48,12 @@ uvicorn shortpaid.api:app --port 8000   # SQLite unless DATABASE_URL is set
 ```
 
 To train the models yourself instead of downloading them: `pip install -r requirements-train.txt`, `python scripts/get_encoder.py`,
-then `scripts/train_classifier.py`, `scripts/train_layout.py` and `scripts/train_clauses.py final`.
+then `scripts/train_classifier.py`, `scripts/train_layout.py`, `scripts/train_clauses.py final`, `scripts/train_verdict.py`, `scripts/train_reranker.py`, `scripts/train_ranker.py` and `scripts/train_search.py`.
 
 ### Language model (optional)
 
 Everything above works without one. A pasted clause is then read with hand-written patterns, a whole policy with those patterns and the trained clause reader, and answers are quoted directly from the sources.
+With one, it also picks which of the twelve likeliest clauses answers a question about an uploaded policy. That step has only been tested with a stand-in model, not with a real one.
 
 | `SHORTPAID_LLM` | What it uses |
 |---|---|
@@ -172,7 +173,7 @@ The app uses the last method when a language model is on, shows the quote behind
 |---|---|---|
 | 8 wordings, first time read | 12 of 15 | 7 |
 | The same 8, read by the earlier version | 10 of 15 | 12 |
-| All 23, after fixing what they showed | 66 of 66 | 0 |
+| All 23, after fixing what they showed | 64 of 65 | 1 |
 
 The first row is the fair estimate for a policy it has not seen. The earlier version also failed with an error on two of the eight.
 
@@ -185,16 +186,23 @@ The first row is the fair estimate for a policy it has not seen. The earlier ver
 | After fixing what it showed | 10 of 10 | 3 | 14 of 16 |
 
 The first look is the fair score, and the gain there is small.
-**Published wordings picked at random.** Two more groups from irdai.gov.in, none of them read by the app before. The right answers were written down before each run. About half have no rule that holds for every buyer, so filling in nothing is right there. The first group was used to fix the reader. The second was read only after the fixes were finished.
+**Real policies it had never read.** Published wordings of Indian insurers. The right answers were written down before each run, and the first score is the one that counts, because each group was then used to find mistakes. Close to half have no rule that holds for every buyer, so filling in nothing is right there. The writer of the answers built the app and is not an insurance expert.
 
-| Group | Version | Rules found | Wrong rules filled in | Wordings with no mistake |
+| Group | Version | Rules found | Wrong rules filled in | Policies with no mistake |
 |---|---|---|---|---|
-| First 100 | Before the fixes | 63 of 83 | 35 | 67 of 100 |
-| Next 97 | Before the fixes | 78 of 85 | 28 | 74 of 97 |
-| Next 97 | After the fixes | 76 of 85 | 17 | 77 of 97 |
+| 100 policies from irdai.gov.in | the first one tested | 63 of 83 | 35 | 67 of 100 (67%) |
+| 97 more | before the fixes | 78 of 85 | 28 | 74 of 97 (76%) |
+| The same 97 | after the fixes | 76 of 85 | 17 | 77 of 97 (79%) |
+| 100 more, answers sealed first | retrained reader and the learned final decision | 94 of 107 | 7 | 83 of 100 (83%) |
+| 60 newer ones from brokers and insurers, answers sealed first | retrained again on everything read before | 73 of 79 | 4 | 52 of 60 (87%) |
+| 30 more, mostly unlike any policy read before | after fixing what the 60 showed | 29 of 29 | 6 | 26 of 30 (87%) |
+| 9 more, long brochures | after fixing what the 30 showed | 5 of 5 | 4 | 7 of 9 (78%) |
 
-The clause reader learned from 339 numbers and 80 room rules labelled by hand in 119 other published policies, plus invented wording.
-On insurers left out of its training it gave the right meaning to 85% of the 132 hardest numbers, and knew whether a rule holds only for some people in 90% of 76.
+The answers were written by reading the policies before each run, and the counts are the first scores against them. Reading the disputed clauses again showed five mistakes in those answers. Corrected, the sealed 100 stands at 82 instead of 83 and the 60 at 53 instead of 52. Over the last 99 policies that is 86 with no mistake (87%).
+
+The clause reader learned from 965 numbers and 968 room rules labelled by hand in published policies, about 7,464 more labelled quickly, and invented wording.
+A second small model (`shortpaid/verdict.py`) then weighs what the patterns, the clause reader and the checks say about each number, and keeps one value per rule or none. It learned from three clause readers that had each never seen a third of the insurers, so it knows how far to trust one on a new insurer.
+With insurers kept apart in that way, 560 of the 577 policies read so far come out with no mistake. The hand-written patterns were fixed on those same policies, so that figure is too kind.
 
 **Facts for comparing policies.** 104 facts (waiting periods, benefits, bonus, deadlines) in 4 published wordings, written down by hand before the reader was run on them (`scripts/eval_aspects.py`).
 
@@ -205,31 +213,37 @@ On insurers left out of its training it gave the right meaning to 85% of the 132
 
 The first row is the fair estimate. Most of the wrong ones are benefits that depend on the plan, so every answer opens to its clause and page.
 
-**Finding the right rule.** 12 fresh questions, written before the search was tried on them, and 28 that were used for tuning.
+**Answering questions.** Two searches answer questions: one over the rules library, one over the policies you upload. Both weigh keywords, meaning, a small reranker and a larger one, and both refuse when nothing fits. A public model far too slow for the app (Qwen3-Reranker-4B) marked which clauses of published policies answer a question, and the larger reranker learned from those marks.
 
-| Search | Right first, fresh | Right first, tuned | Out-of-date or wrong-insurer result in top 3, tuned |
+| Test, each asked once | Version | Questions | Right |
 |---|---|---|---|
-| keyword only | 83% | 79% | 0% |
-| vector only | 67% | 71% | 0% |
-| hybrid | 83% | 79% | 0% |
-| hybrid + reranker | 92% | 86% | 0% |
-| hybrid + reranker, no date filter | 92% | 86% | 21% |
+| Rules library, first round | Before any of the search work | 90 | 54 (60%) |
+| Rules library, first round | New search | 90 | 59 (66%) |
+| Uploaded policies, first round | Before any of the search work | 100 | 37 (37%) |
+| Uploaded policies, first round | New search | 100 | 47 (47%) |
+| Rules library, second round | After teaching the larger reranker | 74 | 58 (78%) |
+| Uploaded policies, second round | After teaching the larger reranker | 100 | 61 (61%) |
 
-For questions the library cannot answer, the app should refuse.
+The questions were copied from public FAQ pages and each round used new questions. The answers for the rules library were written down before the run. The policy questions went to 25 policies in each round, and the answers were judged afterwards by reading the policies. "Right" means that the first source or clause shown answers the question, or that the app says it found nothing when nothing answers it. In the last test the right clause was among the three shown for 66 of the 100. The misses of the second round were then used to improve the search once more, so the version in this repository has no score on new questions yet. On 279 and 260 practice questions, each kept out of the fit that scored it, the two searches got 83% and 78% right. The second of these uses marks from the larger model, not a person's reading.
 
-| Version | Refused, fresh (4) | Refused, tuned (9) |
+The rules-library search on 434 practice questions, which is kinder than a new question would be:
+
+| Search | Right first | In the first three |
 |---|---|---|
-| full system | 100% | 89% |
-| without reranker | 100% | 56% |
-| without any check | 0% | 0% |
-
-These sets are small, so one question moves a fresh score by 8 points.
+| keyword only | 55% | 70% |
+| vector only | 61% | 79% |
+| hybrid | 66% | 83% |
+| hybrid + fine-tuned reranker | 79% | 92% |
+| the same, no date filter | 72% | 90% |
+| every signal weighed, used by the app | 91% | 99% |
 
 ## Limits
 
-- **The numbers above come from generated claims and bills.** One real bill has been tried. It was misread at first, and the fix is covered by a test with made-up names and amounts. One bill is not a measure of accuracy, so real accuracy is still unknown.
+- **The claim and bill numbers above come from generated claims and bills.** Only the policy test uses real documents. One real bill has been tried. It was misread at first, and the fix is covered by a test with made-up names and amounts. One bill is not a measure of accuracy, so accuracy on real bills is still unknown.
+- **About one unseen policy in eight still has a mistake in its payment rules.** The usual causes are a limit that holds for one plan only and tables whose columns run together. Check each filled-in rule against the clause shown beside it.
+- **The question search is often wrong on questions of a new kind.** On questions it had never seen, about 8 in 10 on the rules library and 6 in 10 on uploaded policies came out right. "Nothing found" was wrong almost half the time, so it never means "not covered".
 - Some wordings cut every charge except medicines when the room costs too much. The app has no setting for that, so it uses "every charge", which can hide a wrong cut to medicines.
-- The rules library (`data/corpus.jsonl`) has 71 entries: summaries with short quotes, each linked to its source. The 2020 IRDAI circular and the Ombudsman award figures were checked against the original documents. The 2024 circulars were read from copies on third-party sites. Check the original before relying on it.
+- The rules library (`data/corpus.jsonl`) has 80 entries: summaries with short quotes, each linked to its source. The 2020 IRDAI circular and the Ombudsman award figures were checked against the original documents. The 2024 circulars were read from copies on third-party sites. Check the original before relying on it.
 - The awards were picked because they concern room rent, proportionate cuts, co-pay or non-payable items. They are examples, not odds of winning.
 - The porting planner counts waiting periods only. It cannot tell whether the new insurer will accept you or what it will charge.
 - A comparison shows what the app could read. A benefit that changes with the plan is often shown as one figure, so open the clause before choosing.
@@ -244,12 +258,13 @@ These sets are small, so one question moves a fresh score by 8 points.
 | `shortpaid/compose.py` | Builds varied bill wording for training |
 | `shortpaid/policydoc.py`, `clauses.py` | Reading a whole policy: the certificate first, then the clauses it switches on |
 | `shortpaid/clausemodel.py` | The trained model that says what each number in a policy means and who it applies to |
+| `shortpaid/verdict.py` | The last word on each number: a rule for every buyer, or not filled in |
 | `shortpaid/aspects.py`, `compare.py`, `report.py` | Facts from a policy PDF, the comparison and its PDF |
 | `shortpaid/port.py`, `search.py` | The switching planner, one question asked of several policies |
-| `shortpaid/rag.py`, `llm.py` | Search with citations, model adapters |
+| `shortpaid/rag.py`, `everyday.py`, `llm.py` | Search with citations, everyday ways of asking the same thing, model adapters |
 | `shortpaid/api.py`, `web/` | FastAPI service and Next.js app |
 | `scripts/` | Data generation, training and every benchmark above |
-| `tests/` | 170 tests, including property tests on the calculator |
+| `tests/` | 219 tests, including property tests on the calculator |
 
 `.github/workflows/ci.yml` runs the tests, the web build and a rule-inference benchmark that fails if accuracy drops.
 
@@ -261,5 +276,5 @@ Saved cases expire after 30 days.
 
 ## Licences of what it builds on
 
-all-MiniLM-L6-v2, ms-marco-MiniLM-L6-v2 and Qwen3 0.6B: Apache 2.0. LayoutLMv3 (comparison only, not shipped): CC BY-NC-SA 4.0. Qwen2.5 3B: Qwen Research Licence, which is non-commercial.
+all-MiniLM-L6-v2, ms-marco-MiniLM-L6-v2, gte-reranker-modernbert-base, Qwen3 0.6B and Qwen3-Reranker-4B (used only to mark training data, not shipped): Apache 2.0. LayoutLMv3 (comparison only, not shipped): CC BY-NC-SA 4.0. Qwen2.5 3B: Qwen Research Licence, which is non-commercial.
 Medicine names: junioralive/Indian-Medicine-Dataset, MIT.

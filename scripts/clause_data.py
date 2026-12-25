@@ -60,7 +60,7 @@ WE = "{the Company|We|the insurer|we|the Insurer|us|the company}"
 SI = "{the sum insured|Sum Insured|the Sum Insured|SI|the base sum insured|Base Sum Insured|the basic sum insured|your cover amount|the sum assured|the cover}"
 DAY = "{per day|a day|each day|for each day|per 24 hours|daily|for every day of stay|/day|for a day}"
 ROOM = "{Room rent|Room Rent, boarding and nursing expenses|Room charges|Ward or room charges|Bed charges|Hospital accommodation|Room, Boarding and Nursing Expenses as provided by the Hospital|The room you stay in|Accommodation in a room or ward|Boarding and lodging in hospital|Rent of the hospital room|Normal room|General or private room|Room and board|Non-ICU accommodation|Stay in an ordinary room|Bed and nursing|Hospital bed}"
-ICU = "{ICU|Intensive Care Unit|ICU/ICCU|Intensive Care Unit (ICU) / Intensive Cardiac Care Unit (ICCU) expenses|Intensive care|ICU charges|Critical care bed|High dependency or intensive care|Intensive Care Unit charges|Stay in intensive care|A bed in the ICU}"
+ICU = "{ICU|Intensive Care Unit|ICU/ICCU|Intensive Care Unit (ICU) / Intensive Cardiac Care Unit (ICCU) expenses|Intensive care|ICU charges|Critical care bed|High dependency or intensive care|Intensive Care Unit charges|Stay in intensive care|A bed in the ICU|I.C. Unit expenses|I.C.U.|If admitted in IC Unit|I.C.C.U. charges|Intensive Care/Therapeutic Unit expenses|Intensive Therapeutic Unit|If admitted into Intensive Care Unit}"
 UPTO = "{up to|upto|limited to|subject to a maximum of|not exceeding|capped at|restricted to|at most|no more than|to the extent of|subject to a limit of|within|shall not exceed|is payable up to|is paid up to|covered up to|cannot go beyond|maximum|payable subject to a ceiling of|reimbursed to a maximum of}"
 OF = "{of|of|of|out of}"
 ALLCLAIMS = "{each and every claim|every claim|all claims|each claim|every admissible claim|all admissible claims|each and every admissible claim|any claim|whatever is admissible|the admissible amount of every claim|every bill we approve|the claim amount admissible and payable|each hospitalisation claim|the approved amount, whoever the patient is}"
@@ -82,7 +82,7 @@ ROOMS = [
     f"{ROOM} {{|{UPTO}}} <r#>, {ICU} {{|{UPTO}}} <i#> {DAY}.",
     f"{{Wherever you are admitted|During an admission|For every day spent in hospital}}, {{rent up to|room rent of up to|a tariff of|room charges of}} {{<r#>|<r%> {OF} {SI}}} {{is|are|will be}} {{payable|admissible|met|reimbursed|allowed}}{{, or <i#> if in {ICU}|, and <i%> {OF} {SI} in {ICU}|}}.",
     f"{{Room rent|Room charges}} {{eligibility|entitlement}} {{: |- |of }}<r%> {OF} {SI}",
-    f"Sum insured per person <s#> <s#> <s#> {{||\n}}{ROOM} {DAY} <r#> <r#> <r#> {{\n|}}{ICU} {DAY} <i#> <i#> <i#>",
+    f"Sum insured per person <s#> <s#> <s#> {{||\n}}{ROOM} {DAY} <R#> <R#> <R#> {{\n|}}{ICU} {DAY} <I#> <I#> <I#>",
     f"{{Limits of covered expense|Expenses covered and limits|What we pay}} {{\n|:|}} {{a)|i.|(1)|A.|}} {ROOM} <r%> {OF} {SI} {DAY} {{\n|}} {{b)|ii.|(2)|B.|}} {ICU} <i%> {OF} {SI} {DAY}",
     f"{ROOM} are payable at actuals or <r%> {OF} {SI} {DAY}, whichever is less.",
     f"{{A|Any}} {{room|ward}} {{costing|with a tariff of|priced}} {{up to|under|not more than}} <r#> {DAY} {{is within your entitlement|may be chosen|is allowed|will be paid in full}}.",
@@ -188,7 +188,24 @@ OTHERS = [
     f"{{Restoration|Recharge|Refill}} of <o%> {OF} {SI} once a year.",
     f"{{Room rent|Copay|Deductible|Accommodation}} {{waiver|upgrade|modification}} {{add-on|rider}} {{premium|charge}}: <o#>.",
     f"{{Dental|Spectacles|Hearing aids|OPD consultation|Physiotherapy}} {UPTO} <o#> {{per year|a year}}.",
+    f"{{Daily cash|Hospital cash|Cash allowance}} for {{choosing |}}{{shared accommodation|a shared room|a general ward}} <o#> per day, {{maximum|up to a maximum of}} <o#>{{| <o#> per day, maximum <o#>}}",
+    f"If {YOU} {{occupies|opts for|stays in}} a {{shared accommodation|shared room|twin sharing room}} {{during in-patient hospitalisation|in a network hospital|}}, {{an amount of|a sum of}} <o#> {DAY} {{will be payable|shall be paid|is given}}{{ for each completed day| subject to a maximum of <o#> per hospitalisation|}}.",
+    f"{{Nursing at home|Home nursing|Private nurse|Attendant}}: {{expenses|charges}} {{for a qualified nurse |for a companion |}}up to <o#> {{for each day|per day|a day}} {{up to a maximum of|for at most}} <n5-30> days{{ after discharge|}}.",
+    f"{{School|College|Hostel}} {{boarding and lodging|fees}} not exceeding <o%> of the Sum Insured{{ and <o%> for university education|}}.",
+    f"{ICU} up to <i#> per day subject to a maximum of <o#> per hospitalisation.", f"{ROOM} at <r%> {OF} {SI} subject to a maximum of <r#> per day and <o#> per hospitalisation.",
     f"{{You must stay at least|Hospitalisation of at least}} <n12-24> hours; {{package charges are paid up to|unlisted hospitals are paid}} <o%> of {{the rate|such amount}}.",
+]
+SLABS = [
+    f"{ROOM} as per the {{table|limits}} given below{{:|;|:-}} Sum Insured {{Rs. |(Rs.) |}}{{Limit|Limits|Room Rent Limit (per day)}} <s#> {{and|&|to|-}} <s#> {{Up to |Upto |}}{{<R#>|<R%> of the sum insured.}}{{ per day|}} <s#> {{and|&|to}} <s#> {{Up to |Upto |}}<R#>{{ per day|}} <s#> {{to|and}} <s#> {{Single Standard A/C Room|Private Single A/c Room|Up to <R#>|Actuals}}{{ {ICU} as per the table given below: Sum Insured Limit (per day) <s#> to <s#> Up to <I%> of the sum insured. <s#> and above Actuals|}}",
+    f"{ROOM} SI {{- |– |}}<s#> {{Single Room|AC Single Room|Non AC Room}} upto <R#> per day SI {{- |– |}}<s#> and above {{- |– |}}Max <R%> of the Sum Insured",
+    f"For a Sum Insured of <s#> the maximum room rent {{allowed |}}is <R#>, for <s#> it is <R#>{{ and {ICU} <I#>|}}.",
+    f"{{Options for room rent|Room rent options|Room rent modification}}: Option 1. <R%> of SI max up to <R#> Option 2. <R%> of SI max up to <R#> Option 3. {{Twin sharing|Actual room rent up to single private room|No limit}}",
+    f"Room, Boarding & Nursing: Normal Room covered up to <R%> of Sum Insured, Min {{- |– |}}<R%> of Principal SI, Max {{- |– |}}<R%> of Principal SI; ICU covered up to <I%> of Sum Insured",
+    f"{ROOM}: in respect of class A cities a limit of <R%> of the sum insured {{per day|on per day basis}}, in {{other cities|respect of cities other than class A cities}} a limit of <R%>. For {ICU}: class A cities <I%>, other cities <I%>.",
+    f"Plan A Plan B {{Coverage |}}Room - <R%> of SI per day subject to maximum of <R#> per day Room - <R%> of SI per day subject to maximum of <R#> per day ICU - <I%> of SI per day subject to maximum of <I#> ICU - <I%> of SI per day subject to maximum of <I#>",
+    f"Sum insured per person <s#> <s#> <s#> a) Room rent per day [Rs.] <R#> <R#> <R#> b) ICU rent per day [Rs.] <I#> <I#> <I#>",
+    f"Applicable room rent <o#> <o#> above <o#> to <o#> <C%> <C%> above <o#> <C%> <C%> {{co-payment for a room with higher rent|}}",
+    f"On availing this option, {{limits|the limits}} {{will stand modified|change}} as below. i. {ROOM} – limit of <R%> of the Basic Sum Insured subject to maximum of <R#> per day ii. {ICU} – limit of <I%> of the Basic Sum Insured subject to maximum of <I#> per day",
 ]
 ROOM_SOME = [
     f"{{If|Where}} {YOU} {{opts for|chooses|has opted for}} {{the room rent capping discount|a lower room limit|the economy option}}, {{room rent is limited to|the room limit falls to}} {{<R%> {OF} {SI}|<R#>}} {DAY} {{and the premium reduces by <o%>|}}.",
@@ -201,7 +218,7 @@ ROOM_SOME = [
 PLAIN = ["This policy is subject to the terms, conditions and exclusions printed overleaf.", "Intimate us within 24 hours of admission.", "Grievances may be sent to the nodal officer.", "Pre-existing diseases are covered after {24|36|48} months.", "{Any one illness|Hospital|Day care centre|Reasonable and customary charges} means {the meaning given in the regulations|as defined by the Authority}.",
          "Original bills and the discharge summary must be submitted within {15|30} days.", "The policy may be renewed for life.", "Cosmetic surgery and experimental treatment are excluded.", "{Items listed in Annexure I|Personal comfort items|Registration charges} are not payable.", "The proposer must disclose every known illness.", "Cashless treatment is available at network hospitals.",
          "The cover is available to persons between 18 and 65 years.", "Surgeon, anaesthetist, medical practitioner and consultant fees are payable at actuals.", "Medicines, oxygen, blood and operation theatre charges are covered.", "Room categories differ between hospitals; ask at the desk.", "{Schedule of benefits|Table of limits|Key features|What you share|Limits that apply|Important conditions}"]
-GROUPS = [(ROOMS, 3), (ICUS, 1.6), (COPAYS, 2.4), (COPAY_SOME, 2.6), (DEDS, 2.2), (DED_SOME, .8), (TREATS, 1.6), (SUMS, .8), (OTHERS, 3.6), (ROOM_SOME, .9), (PLAIN, 2.4)]
+GROUPS = [(ROOMS, 3), (ICUS, 1.6), (COPAYS, 2.4), (COPAY_SOME, 2.6), (DEDS, 2.2), (DED_SOME, .8), (TREATS, 1.6), (SUMS, .8), (OTHERS, 3.6), (ROOM_SOME, .9), (SLABS, 1.5), (PLAIN, 2.4)]
 
 
 def numbered(r, i):
@@ -248,7 +265,7 @@ OTHER_ASSOC = "{associated medical expenses|the Associate Medical Expenses|the t
 SAME = "{in the same proportion|proportionately|on a pro-rata basis|in the ratio of the eligible rent to the actual rent|in the same proportion as the admissible rate per day bears to the actual rate per day of Room Rent|by the same percentage|rateably|at the rate the permitted rent bears to the rent charged|scaled down to match|in that ratio|to the same extent}"
 CUT = "{shall be paid|will be reduced|are payable|will be settled|shall be effected|are scaled down|will be cut|is reduced|shall be reimbursed|get reduced|will be paid}"
 SCOPES = {
-    "all": [f"{OVER}, {OTHER_ALL} {CUT} {SAME}.", f"{OTHER_ALL} {CUT} {SAME} {{if|when|where}} the {{room|room rent|accommodation}} {{exceeds the limit|is above the entitlement|costs more than the cap}}.",
+    "all": [f"{OVER}, {OTHER_ALL} {CUT} {SAME}.", f"{{In case of admission to a room|In case of admission to a room/ICU/ICCU}} at rates exceeding the {{aforesaid limits|limits mentioned under 2.1}}, the {{reimbursement/payment|reimbursement}} of all other expenses incurred at the Hospital, with the exception of cost of medicines, shall be {{effected|payable}} in the same proportion as the admissible rate per day bears to the actual rate per day of {{Room Rent|room rent charges}}.", f"{OTHER_ALL} {CUT} {SAME} {{if|when|where}} the {{room|room rent|accommodation}} {{exceeds the limit|is above the entitlement|costs more than the cap}}.",
             f"{OVER}, {YOU} {BEAR} a rateable proportion of {OTHER_ALL}.", f"{{Expenses relating to the hospitalisation|All hospitalisation expenses|The hospital bill as a whole}} will be considered in proportion to the {{room rent stated in the policy|eligible room category}}{{| or actuals, whichever is less}}.",
             f"{OVER}, {WE} will pay only a pro-rated portion of {{the total expenses|the whole bill|everything billed}}.", f"{{Proportionate deduction|A proportionate cut}} {{shall apply|applies|will be made}} {{on|to}} {OTHER_ALL}{{, medicines and tests included|, without exception|}} {{if a higher room is taken|where the rent is over the limit}}.",
             f"{{A costlier room cuts more than the rent:|Please choose your room with care:}} {OTHER_ALL} {CUT} {SAME}."],
@@ -262,7 +279,9 @@ SCOPES = {
                   f"{{Only|Just}} {{the excess rent|the rent above the limit|the difference between the actual rent and the limit}} {{is|shall be|will be}} {{deducted|disallowed|payable by {YOU}|recovered}}{{; doctor, theatre and medicine charges are paid in full| and nothing else is cut|}}.",
                   f"{OVER}, {{the rest of the bill is unaffected|other expenses are payable without any reduction|doctor fees, theatre charges and medicines are still paid as billed|this does not change what we pay for anything else}}.",
                   f"{{The effect of a costlier room is limited to the rent itself|A room above the limit affects room rent alone|The limit works on room rent alone}}{{; other heads are paid as billed|, and the remaining charges are not scaled down|}}."],
-    "none": [f"{{Proportionate deductions|Such deductions|This clause}} {{shall not apply|are not applied|will not be applied}} in respect of hospitals which do not follow differential billing {{or for expenses where differential billing is not adopted based on the room category|}}.",
+    "none": [f"{OVER}, the following co-payment will be applicable on the {{admissible claim|Associated Medical Expenses}}: <C%>.", "{Room Rent|Room rent} {means|shall mean} the amount charged by a {Hospital|hospital} {towards Room and Boarding expenses|for the occupancy of a bed on per day (24 hours) basis} and shall include {the |}associated medical expenses.",
+             "AYUSH Hospital, standalone or co-located with an in-patient healthcare facility, registered with the local authorities, wherever applicable.", "The maximum amount under this Benefit shall be restricted to the difference between the Balance Sum Insured and the payable claims amount.", "Extra diet of patient other than that which forms part of bed charge is not payable.",
+             f"{{Proportionate deductions|Such deductions|This clause}} {{shall not apply|are not applied|will not be applied}} in respect of hospitals which do not follow differential billing {{or for expenses where differential billing is not adopted based on the room category|}}.",
              f"Proportionate {{deductions|reduction}} {{shall|will}} not {{apply|be applicable}} {{for|to|on}} ICU charges{{| in all cases| if admitted to ICU}}.",
              "{Where only a part of the insurance coverage has commenced|On cancellation}, such proportionate premium {commensurate with the insurance coverage during such period|for the period on risk} {shall be retained|is refunded}.",
              "{If two or more policies cover the same loss|Where another policy covers the claim}, {each insurer shall pay its rateable proportion|we shall not pay more than our rateable proportion of the claim}.",
@@ -300,3 +319,19 @@ def mention_examples(r, mentions, flatten):
         if k:
             out.append((re.sub("[\ue000-\ue00f]", "", m["text"]), KIND[k.lower()], k.isupper()))
     return out
+
+
+LOOKALIKE = {"l": "1", "e": "c", "rn": "m", "o": "0", "i": "l", "a": "o", "h": "b", "t": "f", "s": "5", "u": "n"}
+
+
+def scuff(r, text, strength=.03):
+    """What a poor scan or a mixed-up column does to a sentence: joined words, stray spaces, look-alike letters, a line
+    of the next column in the middle. The number in square brackets is left alone."""
+    a, b = text.index("[ "), text.index(" ]") + 2
+    def worn(t):
+        out = ""
+        for c in t:
+            x = r.random()
+            out += "" if c == " " and x < strength * 1.5 else LOOKALIKE.get(c, c) if x < strength else c + " " if c.isalpha() and x > 1 - strength / 3 else c
+        return out
+    return worn(text[:a]) + text[a:b] + worn(text[b:])

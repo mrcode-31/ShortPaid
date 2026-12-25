@@ -11,11 +11,14 @@ from pathlib import Path
 import numpy as np
 
 from .clauses import numbers
+from .everyday import Line, Topics
 from .llm import LLMError, redact
 
 ASKS_CASES = re.compile(r"\b(award|ombudsman decision|anyone|ever|past|case|lost|won)\b", re.I)
-RULE_BONUS, REFUSE_BELOW = 2.0, -3.0      # reranker settings, chosen on the original questions only
+SAME = .985                               # two questions closer than this are the same question
+RULE_BONUS, REFUSE_BELOW = 2.0, -3.0      # settings of the reranker on its own, kept for comparison
 CORPUS = Path(__file__).resolve().parent.parent / "data" / "corpus.jsonl"
+QUESTIONS = CORPUS.with_name("rag_questions.jsonl")
 STOP = set("a an the of to in on for is are was be by it its and or with from at as my your i me do does did can what how when which that this if they them their we not no any there has have had will would should could may much many".split())
 
 
@@ -25,18 +28,32 @@ def toks(t):
     return [re.sub(r"(ments?|ing|ed|es|s)$", "", w) if len(w) > 5 else w for w in re.findall(r"[a-z0-9]+", t) if w not in STOP]
 
 
+def known_questions():
+    return [q for q in map(json.loads, QUESTIONS.read_text().splitlines()) if q.get("set") != "fresh"]
+
+
 class Index:
-    def __init__(self, embed, path=CORPUS, rerank=None):
+    def __init__(self, embed, path=CORPUS, rerank=None, learned=True, ranker=None):
         self.docs = [json.loads(x) for x in Path(path).read_text().splitlines() if x.strip()]
         self.by_id = {d["id"]: d for d in self.docs}
-        self.embed, self.rerank = embed, rerank
+        self.embed, self.rerank, self.ranker = embed, rerank, ranker
         bodies = [f"{d['title']}. {d['text']} {d.get('quote') or ''}" for d in self.docs]
         self.bodies = bodies
         self.vec = embed(bodies)
+        self.remember(known_questions() if learned else [])
+        self.topics, self.line, self.answerable = (Topics(embed), Line("rulebook"), Line("answerable")) if rerank and ranker and learned else (None, None, None)
         self.tf = [Counter(toks(b)) for b in bodies]
         self.len = np.array([sum(c.values()) for c in self.tf])
         df = Counter(w for c in self.tf for w in c)
         self.idf = {w: math.log(1 + (len(bodies) - n + .5) / (n + .5)) for w, n in df.items()}
+
+    def remember(self, known):
+        """How a policyholder would ask for an entry: its own samples, then every question we already know the answer to."""
+        at = {d["id"]: i for i, d in enumerate(self.docs)}
+        asks = [(i, a) for i, d in enumerate(self.docs) for a in d.get("asks", [])] + [(at[g], q["q"]) for q in known if len(q["gold"]) <= 4 for g in q["gold"] if g in at]
+        none = [q["q"] for q in known if not q["gold"]]
+        self.ask_of, self.ask_vec = np.array([i for i, _ in asks], int), self.embed([a for _, a in asks]) if asks else None
+        self.unanswered = self.embed(none) if none else np.full((1, self.vec.shape[1]), -1.)
 
     def bm25(self, q, k1=1.4, b=.6):
         s = np.zeros(len(self.docs))
@@ -59,7 +76,34 @@ class Index:
                 ok[i] = False
         return ok
 
-    def search(self, q, on=None, kinds=None, insurer=None, k=5, mode="hybrid", filtered=True, rerank=True):
+    def signals(self, q, on=None, insurer=None, kinds=None, hide=False):
+        """(entries worth a closer look, one row of signals for each, one row about the question as a whole).
+        `hide` leaves out sample questions that are the question itself, so that training can ask them."""
+        v, ok = self.embed([q])[0], self.allowed(on, kinds, insurer)
+        lex, den, asked = self.bm25(q), self.vec @ v, np.full(len(self.docs), -1.)
+        near_ask, no = self.ask_vec @ v, self.unanswered @ v
+        if hide:
+            near_ask[near_ask > SAME], no[no > SAME] = -1, -1
+        np.maximum.at(asked, self.ask_of, near_ask)
+        top = list(dict.fromkeys(int(i) for s in (asked, den, lex) for i in np.argsort(-np.where(ok, s, -1e9), kind="stable")[:12] if ok[i]))
+        r = np.asarray(self.rerank(q, [f"{self.docs[i]['title']}. {self.docs[i]['text']}" for i in top]), float)
+        best = np.argsort(-(r / 4 + 3 * asked[top] + 2 * den[top]), kind="stable")[:12]      # the larger model reads only the likeliest
+        top, r = [top[i] for i in best], r[best]
+        own = q if hide else None
+        big = [np.asarray(self.ranker(q, [f"{self.docs[i]['title']}. {self.docs[i]['text']}{more(self.docs[i], own)}" for i in top]), float)
+               for more in (lambda d, own: "", lambda d, own: " People ask: " + " ".join(a for a in d.get("asks", []) if a != own))]
+        award, cases = np.array([self.docs[i]["kind"] == "award" for i in top], float), float(bool(ASKS_CASES.search(q)))
+        x = np.c_[r, den[top], asked[top], lex[top], r - r.max(), asked[top] - asked[top].max(), den[top] - den[top].max(), award, award * cases, *big, *(b - b.max() for b in big)]
+        near = self.topics.scores(q, v, hide=hide)
+        out, rule = near[self.topics.elsewhere].max(), near[~self.topics.elsewhere].max()      # closest matter for a policy or for nobody, closest matter for the rules
+        return top, x, [r.max(), den[top].max(), asked[top].max(), out, rule, asked[top].max() - out, float(bool(self.topics.items[int(near.argmax())].get("off"))), *(b.max() for b in big), no.max(), asked[top].max() - no.max()]
+
+    def search(self, q, on=None, kinds=None, insurer=None, k=5, mode="hybrid", filtered=True, rerank=True, hide=False):
+        if self.line and mode == "hybrid" and filtered and rerank:
+            top, x, whole = self.signals(q, on, insurer, kinds, hide)
+            sure = self.line(x)
+            answerable = float(self.answerable([*whole, *np.sort(sure)[::-1][:1]]))
+            return [{**self.docs[top[j]], "relevance": round(float(sure[j]), 3), "answerable": answerable} for j in np.argsort(-sure, kind="stable")[:k]]
         lex, den = self.bm25(q), self.vec @ self.embed([q])[0]
         ok = self.allowed(on, kinds, insurer) if filtered else np.ones(len(self.docs), bool)
         if mode == "bm25":
@@ -92,6 +136,8 @@ class Index:
         """Is any hit about the question at all?"""
         if not hits:
             return False
+        if "answerable" in hits[0]:
+            return hits[0]["answerable"] >= self.answerable.cut
         if self.rerank:
             return max(h["relevance"] for h in hits) >= REFUSE_BELOW
         q = {w for w in toks(question) if w in self.idf or len(w) > 3}

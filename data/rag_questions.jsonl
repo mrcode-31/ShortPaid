@@ -35,19 +35,400 @@
 {"q": "Can I port my policy after a claim?", "on": "2025-03-01", "gold": []}
 {"q": "Does my car insurance cover flood damage?", "on": "2025-03-01", "gold": []}
 {"q": "What is the daily room rent limit?", "on": "2025-03-01", "insurer": "HDFC ERGO", "gold": []}
-{"q": "The hospital says its surgery fee is the same in every room. Did anyone get a proportionate cut reversed because of that?", "on": "2025-03-01", "gold": ["aw-0231", "irdai-2020-differential"], "set": "fresh"}
-{"q": "My policy says charges are limited to the entitled category. Does that allow a proportionate cut?", "on": "2025-03-01", "gold": ["aw-0121", "aw-0796"], "set": "fresh"}
-{"q": "Insurer used my old sum insured to calculate the deduction", "on": "2025-03-01", "gold": ["aw-0902"], "set": "fresh"}
-{"q": "They paid only the network package rate for my cataract surgery", "on": "2025-03-01", "gold": ["aw-0144"], "set": "fresh"}
-{"q": "Is a disposable probe used during an operation payable?", "on": "2025-03-01", "gold": ["aw-1551"], "set": "fresh"}
-{"q": "The TPA made its own rate table to call my bill unreasonable", "on": "2025-03-01", "gold": ["aw-0918"], "set": "fresh"}
-{"q": "Can I get anything if the insurer never gave me the policy terms?", "on": "2025-03-01", "gold": ["aw-0363", "aw-0142"], "set": "fresh"}
-{"q": "Are hospital service charges and admission charges covered?", "on": "2025-03-01", "gold": ["aw-0797", "aw-0766"], "set": "fresh"}
-{"q": "The insurer said my surgery should have been day care, so it paid less", "on": "2025-03-01", "gold": ["aw-1093"], "set": "fresh"}
-{"q": "Network hospital charged more than the agreed rate and the insurer cut my claim", "on": "2025-03-01", "gold": ["aw-0367"], "set": "fresh"}
-{"q": "They refused my room rent completely", "on": "2025-03-01", "gold": ["aw-1092"], "set": "fresh"}
-{"q": "Insurer says theatre charges cannot be more than 25% of the surgeon fee", "on": "2025-03-01", "gold": ["aw-0010"], "set": "fresh"}
-{"q": "Does my policy cover a trip to Dubai?", "on": "2025-03-01", "gold": [], "set": "fresh"}
-{"q": "How do I change my nominee?", "on": "2025-03-01", "gold": [], "set": "fresh"}
-{"q": "Which insurer has the cheapest premium?", "on": "2025-03-01", "gold": [], "set": "fresh"}
-{"q": "Is my hair transplant covered?", "on": "2025-03-01", "gold": [], "set": "fresh"}
+{"q": "The hospital says its surgery fee is the same in every room. Did anyone get a proportionate cut reversed because of that?", "on": "2025-03-01", "gold": ["aw-0231", "irdai-2020-differential"]}
+{"q": "My policy says charges are limited to the entitled category. Does that allow a proportionate cut?", "on": "2025-03-01", "gold": ["aw-0121", "aw-0796"]}
+{"q": "Insurer used my old sum insured to calculate the deduction", "on": "2025-03-01", "gold": ["aw-0902"]}
+{"q": "They paid only the network package rate for my cataract surgery", "on": "2025-03-01", "gold": ["aw-0144"]}
+{"q": "Is a disposable probe used during an operation payable?", "on": "2025-03-01", "gold": ["aw-1551"]}
+{"q": "The TPA made its own rate table to call my bill unreasonable", "on": "2025-03-01", "gold": ["aw-0918"]}
+{"q": "Can I get anything if the insurer never gave me the policy terms?", "on": "2025-03-01", "gold": ["aw-0363", "aw-0142"]}
+{"q": "Are hospital service charges and admission charges covered?", "on": "2025-03-01", "gold": ["aw-0797", "aw-0766"]}
+{"q": "The insurer said my surgery should have been day care, so it paid less", "on": "2025-03-01", "gold": ["aw-1093"]}
+{"q": "Network hospital charged more than the agreed rate and the insurer cut my claim", "on": "2025-03-01", "gold": ["aw-0367"]}
+{"q": "They refused my room rent completely", "on": "2025-03-01", "gold": ["aw-1092"]}
+{"q": "Insurer says theatre charges cannot be more than 25% of the surgeon fee", "on": "2025-03-01", "gold": ["aw-0010"]}
+{"q": "Does my policy cover a trip to Dubai?", "on": "2025-03-01", "gold": []}
+{"q": "How do I change my nominee?", "on": "2025-03-01", "gold": []}
+{"q": "Which insurer has the cheapest premium?", "on": "2025-03-01", "gold": []}
+{"q": "Is my hair transplant covered?", "on": "2025-03-01", "gold": []}
+{"q": "I stayed in a private room and now they have reduced my medicine bill as well. Is that right? My claim was in 2022.", "on": "2022-05-01", "gold": ["irdai-2020-proportionate"]}
+{"q": "Could implants be cut in proportion to the room under the old rules?", "on": "2023-03-01", "gold": ["irdai-2020-proportionate"]}
+{"q": "They cut my blood test and scan charges because of the room.", "on": "2023-03-01", "gold": ["irdai-2020-proportionate"]}
+{"q": "Can intensive care charges be reduced because my room was expensive?", "on": "2023-03-01", "gold": ["irdai-2020-icu"]}
+{"q": "The hospital charges everyone the same whichever room they take. Can they still cut in proportion?", "on": "2023-03-01", "gold": ["irdai-2020-differential"]}
+{"q": "The policy never says what associate medical expenses are. Does it have to?", "on": "2023-03-01", "gold": ["irdai-2020-define"]}
+{"q": "From when did the 2020 proportionate deduction rules apply to older policies?", "on": "2023-03-01", "gold": ["irdai-2020-dates"]}
+{"q": "Did the June 2020 circular apply to policies filed before October 2020?", "on": "2023-03-01", "gold": ["irdai-2020-dates"]}
+{"q": "Is the June 2020 circular about associate medical expenses still valid?", "on": "2025-06-01", "gold": ["irdai-2024-master"]}
+{"q": "Has the rule that protected medicines from room rent cuts been withdrawn?", "on": "2025-06-01", "gold": ["irdai-2024-master"]}
+{"q": "They paid less than I claimed and did not say why. What must they tell me?", "on": "2025-06-01", "gold": ["irdai-2024-partial", "irdai-2024-reasons"]}
+{"q": "Must a rejection letter mention the exact policy clause?", "on": "2025-06-01", "gold": ["irdai-2024-partial", "irdai-2024-reasons"]}
+{"q": "Who inside the company has to sign off before my claim is turned down?", "on": "2025-06-01", "gold": ["irdai-2024-committee"]}
+{"q": "Can a single claims officer reject my claim alone?", "on": "2025-06-01", "gold": ["irdai-2024-committee"]}
+{"q": "We have been waiting at the hospital since morning for the insurer to approve the discharge. What is the limit?", "on": "2025-06-01", "gold": ["irdai-2024-discharge"]}
+{"q": "How many hours do they have to clear the final cashless bill?", "on": "2025-06-01", "gold": ["irdai-2024-discharge"]}
+{"q": "How fast must they say yes or no to cashless admission?", "on": "2025-06-01", "gold": ["irdai-2024-cashless"]}
+{"q": "Pre-authorisation is pending for five hours. Is that allowed?", "on": "2025-06-01", "gold": ["irdai-2024-cashless"]}
+{"q": "After how many years can they no longer reject a claim for something I forgot to disclose?", "on": "2025-06-01", "gold": ["irdai-2024-moratorium"]}
+{"q": "I have had the policy for six years. Can they say I hid my diabetes?", "on": "2025-06-01", "gold": ["irdai-2024-moratorium"]}
+{"q": "I sent my bills three weeks ago and have not been paid. What is the deadline?", "on": "2025-06-01", "gold": ["irdai-2024-15days", "irdai-2024-interest"]}
+{"q": "What is the time limit to pay a reimbursement claim?", "on": "2025-06-01", "gold": ["irdai-2024-15days"]}
+{"q": "Will they pay me extra for being late?", "on": "2025-06-01", "gold": ["irdai-2024-interest"]}
+{"q": "What rate of interest is due on a delayed claim?", "on": "2025-06-01", "gold": ["irdai-2024-interest"]}
+{"q": "I wrote to the grievance cell. By when must they reply?", "on": "2025-06-01", "gold": ["irdai-2024-grievance"]}
+{"q": "The Ombudsman ruled in my favour but the company has not paid. What now?", "on": "2025-06-01", "gold": ["irdai-2024-award"]}
+{"q": "Is there a penalty for the insurer if it does not obey the Ombudsman?", "on": "2025-06-01", "gold": ["irdai-2024-award"]}
+{"q": "When can I go to the Insurance Ombudsman?", "on": "2025-06-01", "gold": ["ombudsman-who"]}
+{"q": "Do I have to write to the company before approaching the Ombudsman?", "on": "2025-06-01", "gold": ["ombudsman-who"]}
+{"q": "My claim was rejected 14 months ago. Is it too late for the Ombudsman?", "on": "2025-06-01", "gold": ["ombudsman-who"]}
+{"q": "How much does it cost to file a case with the Ombudsman?", "on": "2025-06-01", "gold": ["ombudsman-limit"]}
+{"q": "My dispute is about 60 lakh rupees. Can the Ombudsman take it?", "on": "2025-06-01", "gold": ["ombudsman-limit"]}
+{"q": "Is there a website of the regulator where I can register a complaint against my insurer?", "on": "2025-06-01", "gold": ["bima-bharosa"]}
+{"q": "How do I use Bima Bharosa?", "on": "2025-06-01", "gold": ["bima-bharosa"]}
+{"q": "How much room rent does my policy allow per day?", "on": "2025-06-01", "insurer": "New India", "gold": ["nia-room"]}
+{"q": "What does the policy pay for ICCU?", "on": "2025-06-01", "insurer": "New India", "gold": ["nia-icu"]}
+{"q": "If I take a deluxe room, will my surgeon's fee be cut?", "on": "2025-06-01", "insurer": "New India", "gold": ["nia-ame"]}
+{"q": "Are medicines cut too if I choose a costlier room with this policy?", "on": "2025-06-01", "insurer": "New India", "gold": ["nia-ame"]}
+{"q": "I live in a small town and got treated in Mumbai. Do I have to pay a share?", "on": "2025-06-01", "insurer": "New India", "gold": ["nia-copay"]}
+{"q": "Does the 20% zone share apply if I was in an accident?", "on": "2025-06-01", "insurer": "New India", "gold": ["nia-copay"]}
+{"q": "The insurer added the nursing charge to the rent before calculating the ratio. Has that been overturned?", "on": "2025-06-01", "gold": ["aw-0018"]}
+{"q": "Any award where the proportionate cut had no clause behind it?", "on": "2025-06-01", "gold": ["aw-0188", "aw-0796", "aw-0121", "aw-0721"]}
+{"q": "Has the Ombudsman ever sided with the insurer on a proportionate deduction?", "on": "2025-06-01", "gold": ["aw-0115", "aw-1299", "aw-0156", "aw-0860"]}
+{"q": "They cut my cataract claim calling the charges unreasonable but showed no comparison.", "on": "2025-06-01", "gold": ["aw-1441", "aw-0463", "aw-1054", "aw-0480", "aw-0691"]}
+{"q": "The policy has a cataract cap of 50,000 but they paid less than that.", "on": "2025-06-01", "gold": ["aw-0693", "aw-0789"]}
+{"q": "There is no cataract limit in my policy but they paid only 30,000.", "on": "2025-06-01", "gold": ["aw-1030", "aw-1054"]}
+{"q": "They refused the mammography bill saying it had nothing to do with my illness.", "on": "2025-06-01", "gold": ["aw-0034"]}
+{"q": "Is an oxygen concentrator for home use payable?", "on": "2025-06-01", "gold": ["aw-0363"]}
+{"q": "I was in an isolation room with swine flu. Can it be treated as ICU?", "on": "2025-06-01", "gold": ["aw-0101"]}
+{"q": "My surgeon gave a separate bill outside the hospital's bill. Will it be paid?", "on": "2025-06-01", "gold": ["aw-0366"]}
+{"q": "Insurer allowed only the lower package for my knee operation.", "on": "2025-06-01", "gold": ["aw-1561"]}
+{"q": "The hospital confirmed in writing that surgery costs the same in all rooms.", "on": "2025-06-01", "gold": ["aw-0231", "irdai-2020-differential"]}
+{"q": "Dengue claim cut because of room rent. What did the Ombudsman say?", "on": "2025-06-01", "gold": ["aw-0061"]}
+{"q": "Can they cut only the extra room rent and nothing else?", "on": "2025-06-01", "gold": ["aw-0285", "aw-0061", "aw-0721"]}
+{"q": "Was a 10% co-payment upheld in any case?", "on": "2025-06-01", "gold": ["aw-0793", "aw-0463", "aw-1437"]}
+{"q": "They deducted a co-payment of 20 percent and did not explain the rest.", "on": "2025-06-01", "gold": ["aw-0142"]}
+{"q": "Do I have to pay tape and gloves myself? What have past awards said about non-medical items?", "on": "2025-06-01", "gold": ["aw-0793", "aw-1551", "aw-0603", "aw-0797", "aw-0010"]}
+{"q": "The hospital's registration charge was refused. Is it payable?", "on": "2025-06-01", "gold": ["aw-0766", "aw-0797", "aw-0142"]}
+{"q": "They allowed 1,000 a day for the room although 1% of my cover is more.", "on": "2025-06-01", "gold": ["aw-0073"]}
+{"q": "Room rent was completely denied in a cataract claim.", "on": "2025-06-01", "gold": ["aw-1092"]}
+{"q": "The insurer worked out the ratio on my earlier, smaller cover.", "on": "2025-06-01", "gold": ["aw-0902", "aw-0156"]}
+{"q": "Theatre charges were limited to a quarter of what the surgeon charged.", "on": "2025-06-01", "gold": ["aw-0010"]}
+{"q": "Awards where the insurer had to pay interest too", "on": "2025-06-01", "gold": ["aw-0135", "aw-0766"]}
+{"q": "Bills from 40 days before admission were refused.", "on": "2025-06-01", "gold": ["aw-0480"]}
+{"q": "Some operation theatre items were billed separately and refused.", "on": "2025-06-01", "gold": ["aw-0603", "aw-1551"]}
+{"q": "My insurer relied on a chart made by the TPA.", "on": "2025-06-01", "gold": ["aw-0918"]}
+{"q": "Who pays if a network hospital charges above the agreed tariff?", "on": "2025-06-01", "gold": ["aw-0367"]}
+{"q": "They said I could have gone home the same day, so they paid only a day care amount.", "on": "2025-06-01", "gold": ["aw-1093"]}
+{"q": "Medicines worth 13,887 were cut along with the room. What happened in that case?", "on": "2025-06-01", "gold": ["aw-0138"]}
+{"q": "The insurer applied a 52.63% cut. Was it allowed?", "on": "2025-06-01", "gold": ["aw-0232"]}
+{"q": "Was a cut to the surgeon's fee ever upheld?", "on": "2025-06-01", "gold": ["aw-0074", "aw-0366", "aw-0860", "aw-1299"]}
+{"q": "The insurer agreed to a fixed PPN rate with the hospital for each eye.", "on": "2025-06-01", "gold": ["aw-0144"]}
+{"q": "How much tax do I save on my health premium?", "on": "2025-06-01", "gold": []}
+{"q": "Will my premium go up after a claim?", "on": "2025-06-01", "gold": []}
+{"q": "What is the waiting period for a hernia operation?", "on": "2025-06-01", "gold": []}
+{"q": "Is delivery of a baby covered?", "on": "2025-06-01", "gold": []}
+{"q": "How do I add my wife to the policy?", "on": "2025-06-01", "gold": []}
+{"q": "Which hospitals near me are cashless?", "on": "2025-06-01", "gold": []}
+{"q": "What documents do I need to buy a policy?", "on": "2025-06-01", "gold": []}
+{"q": "Can I get a loan against my health policy?", "on": "2025-06-01", "gold": []}
+{"q": "How do I download my policy card?", "on": "2025-06-01", "gold": []}
+{"q": "Is a dental root canal covered?", "on": "2025-06-01", "gold": []}
+{"q": "What is the ICU limit in my policy?", "on": "2025-06-01", "insurer": "Star Health", "gold": []}
+{"q": "What is the room limit in my policy?", "on": "2025-06-01", "insurer": "Care Health", "gold": []}
+{"q": "Does my life insurance pay for hospital bills?", "on": "2025-06-01", "gold": []}
+{"q": "My two-wheeler was stolen. How do I claim?", "on": "2025-06-01", "gold": []}
+{"q": "What is the best diet after gall bladder surgery?", "on": "2025-06-01", "gold": []}
+{"q": "How long does recovery from a knee replacement take?", "on": "2025-06-01", "gold": []}
+{"q": "Can I cancel my policy and get a refund?", "on": "2025-06-01", "gold": []}
+{"q": "Is Ayurvedic treatment paid for?", "on": "2025-06-01", "gold": []}
+{"q": "Do I get a no-claim bonus?", "on": "2025-06-01", "gold": []}
+{"q": "What is the claim settlement ratio of HDFC ERGO?", "on": "2025-06-01", "gold": []}
+{"q": "Is my newborn covered from day one?", "on": "2025-06-01", "gold": []}
+{"q": "How do I change my address with the insurer?", "on": "2025-06-01", "gold": []}
+{"q": "Can an NRI buy health insurance in India?", "on": "2025-06-01", "gold": []}
+{"q": "Does the policy cover treatment abroad?", "on": "2025-06-01", "gold": []}
+{"q": "What is the age limit to buy a policy?", "on": "2025-06-01", "gold": []}
+{"q": "Who won the cricket match yesterday?", "on": "2025-06-01", "gold": []}
+{"q": "Write me a poem about hospitals.", "on": "2025-06-01", "gold": []}
+{"q": "Can I pay the premium in monthly instalments?", "on": "2025-06-01", "gold": []}
+{"q": "Does a super top-up make sense for me?", "on": "2025-06-01", "gold": []}
+{"q": "How is GST charged on premiums?", "on": "2025-06-01", "gold": []}
+{"q": "claim kam diya, reason nahi bataya. kya unko batana padega?", "on": "2025-11-10", "gold": ["irdai-2024-partial", "irdai-2024-reasons"]}
+{"q": "Hospital is ready to discharge my father but the TPA keeps us waiting for the last approval", "on": "2025-11-10", "gold": ["irdai-2024-discharge"]}
+{"q": "cashless approval time limit", "on": "2025-11-10", "gold": ["irdai-2024-cashless"]}
+{"q": "Insurer took 45 days to transfer my reimbursement. Am I owed anything for the wait?", "on": "2025-11-10", "gold": ["irdai-2024-interest"]}
+{"q": "Do insurers have a deadline for reimbursing hospital bills?", "on": "2025-11-10", "gold": ["irdai-2024-15days"]}
+{"q": "My policy is seven years old and they now say I lied about my thyroid problem", "on": "2025-11-10", "gold": ["irdai-2024-moratorium"]}
+{"q": "Does a rejection have to go through a committee?", "on": "2025-11-10", "gold": ["irdai-2024-committee"]}
+{"q": "grievance officer reply time", "on": "2025-11-10", "gold": ["irdai-2024-grievance"]}
+{"q": "They are refusing to follow what the Ombudsman ordered", "on": "2025-11-10", "gold": ["irdai-2024-award"]}
+{"q": "Is there any charge for complaining to the Ombudsman?", "on": "2025-11-10", "gold": ["ombudsman-limit"]}
+{"q": "Can the Ombudsman look at a claim of one crore?", "on": "2025-11-10", "gold": ["ombudsman-limit"]}
+{"q": "Steps before I approach the insurance ombudsman", "on": "2025-11-10", "gold": ["ombudsman-who"]}
+{"q": "It has been two years since the insurer turned me down. Can the Ombudsman still help?", "on": "2025-11-10", "gold": ["ombudsman-who"]}
+{"q": "I want to complain to IRDAI directly", "on": "2025-11-10", "gold": ["bima-bharosa"]}
+{"q": "Why did the 2020 protection for pharmacy bills stop applying?", "on": "2025-11-10", "gold": ["irdai-2024-master"]}
+{"q": "stent cost was cut in the same ratio as my room, treatment was in September 2022", "on": "2022-09-15", "gold": ["irdai-2020-proportionate"]}
+{"q": "Nursing home has flat rates, no difference between general ward and private room. Proportionate deduction?", "on": "2022-09-15", "gold": ["irdai-2020-differential"]}
+{"q": "ICU bill reduced because my ward room was too costly", "on": "2022-09-15", "gold": ["irdai-2020-icu"]}
+{"q": "Were insurers told to spell out associate medical expenses in the policy?", "on": "2022-09-15", "gold": ["irdai-2020-define"]}
+{"q": "Were old policies given time to follow the June 2020 norms?", "on": "2022-09-15", "gold": ["irdai-2020-dates"]}
+{"q": "What can I spend on a room each day with 5 lakh cover?", "on": "2025-11-10", "insurer": "New India", "gold": ["nia-room"]}
+{"q": "ICU charges per day allowed", "on": "2025-11-10", "insurer": "New India", "gold": ["nia-icu"]}
+{"q": "Which doctors' charges come down if my room is above the eligible one?", "on": "2025-11-10", "insurer": "New India", "gold": ["nia-ame"]}
+{"q": "I am from a zone 2 city and had surgery in Delhi. What share is mine?", "on": "2025-11-10", "insurer": "New India", "gold": ["nia-copay"]}
+{"q": "Has anyone won because the insurer could not point to a clause for cutting in proportion?", "on": "2025-11-10", "gold": ["aw-0796", "aw-0188", "aw-0121", "aw-0721"]}
+{"q": "Is nursing part of room rent when they compute the ratio?", "on": "2025-11-10", "gold": ["aw-0018"]}
+{"q": "Isolation ward during an infection, was it accepted as intensive care?", "on": "2025-11-10", "gold": ["aw-0101"]}
+{"q": "Intraocular lens price was reduced by the insurer without any comparison", "on": "2025-11-10", "gold": ["aw-1441", "aw-1437"]}
+{"q": "They gave me nothing for room rent", "on": "2025-11-10", "gold": ["aw-1092"]}
+{"q": "Knee replacement package reduced by thirty thousand", "on": "2025-11-10", "gold": ["aw-1561"]}
+{"q": "Insurer says one day in hospital was not needed for my operation", "on": "2025-11-10", "gold": ["aw-1093"]}
+{"q": "The insurer applied last year's lower cover to cut my bill", "on": "2025-11-10", "gold": ["aw-0902", "aw-0156"]}
+{"q": "OT charges restricted to a percentage of the surgeon's fee", "on": "2025-11-10", "gold": ["aw-0010"]}
+{"q": "Can they deny the admission fee of the hospital?", "on": "2025-11-10", "gold": ["aw-0766", "aw-0797", "aw-0142"]}
+{"q": "Only the extra rent should be cut, not the surgery", "on": "2025-11-10", "gold": ["aw-0285", "aw-0061", "aw-0721", "aw-0231", "aw-1080"]}
+{"q": "insurer never sent me the policy document and now quotes a clause from it", "on": "2025-11-10", "gold": ["aw-0363", "aw-0142"]}
+{"q": "Which complaints about surgeon fee cuts were dismissed?", "on": "2025-11-10", "gold": ["aw-0074", "aw-0366", "aw-0860", "aw-1299"]}
+{"q": "My network hospital billed above the package rate it agreed with the insurer", "on": "2025-11-10", "gold": ["aw-0367", "aw-0144"]}
+{"q": "Breast cancer patient denied a scan as unrelated", "on": "2025-11-10", "gold": ["aw-0034"]}
+{"q": "Comparison chart was prepared by the third party administrator and not by a hospital", "on": "2025-11-10", "gold": ["aw-0918"]}
+{"q": "how many months wait for knee replacement", "on": "2025-11-10", "gold": []}
+{"q": "is baby delivery included", "on": "2025-11-10", "gold": []}
+{"q": "Which is better, Star or Niva Bupa?", "on": "2025-11-10", "gold": []}
+{"q": "My laptop broke. Can I claim?", "on": "2025-11-10", "gold": []}
+{"q": "What is the room limit?", "on": "2025-11-10", "insurer": "Bajaj Allianz", "gold": []}
+{"q": "Can I add my parents to my policy?", "on": "2025-11-10", "gold": []}
+{"q": "I lost my policy document, how do I get a copy?", "on": "2025-11-10", "gold": []}
+{"q": "Will they pay for my spectacles?", "on": "2025-11-10", "gold": []}
+{"q": "What is the free look period?", "on": "2025-11-10", "gold": []}
+{"q": "How is my premium calculated?", "on": "2025-11-10", "gold": []}
+{"q": "Tell me a joke about doctors", "on": "2025-11-10", "gold": []}
+{"q": "Is physiotherapy after discharge covered?", "on": "2025-11-10", "gold": []}
+{"q": "If I have a complaint against an Insurance Company/Insurance Broker where should I go?", "on": "2026-11-10", "gold": ["ombudsman-what", "ombudsman-who", "ombudsman-how", "bima-bharosa"]}
+{"q": "Does Insurance Ombudsman operate in any territorial jurisdiction?", "on": "2026-11-10", "gold": ["ombudsman-how"]}
+{"q": "Whether I can approach the Insurance Ombudsman?", "on": "2026-11-10", "gold": ["ombudsman-who", "ombudsman-what"]}
+{"q": "What kinds of complaints I can lodge with Insurance Ombudsman?", "on": "2026-11-10", "gold": ["ombudsman-what"]}
+{"q": "What is a Micro Enterprise?", "on": "2026-11-10", "gold": []}
+{"q": "How can I lodge a complaint with the Insurance Ombudsman?", "on": "2026-11-10", "gold": ["ombudsman-how"]}
+{"q": "What documents are required to lodge a complaint with Insurance Ombudsman?", "on": "2026-11-10", "gold": ["ombudsman-papers"]}
+{"q": "What is the time limit to approach the Insurance Ombudsman?", "on": "2026-11-10", "gold": ["ombudsman-who"]}
+{"q": "Is there any maximum limit of the amount of compensation that can be entertained by the Insurance Ombudsman?", "on": "2026-11-10", "gold": ["ombudsman-limit"]}
+{"q": "Can a complainant, who has already approached Consumer Forum/court on the same subject, approach the Insurance Ombudsman?", "on": "2026-11-10", "gold": ["ombudsman-court"]}
+{"q": "What are the pre-requisite for lodging a complaint?", "on": "2026-11-10", "gold": ["ombudsman-who"]}
+{"q": "Do I need to approach the Insurance Ombudsman through a lawyer?", "on": "2026-11-10", "gold": ["ombudsman-lawyer"]}
+{"q": "Is there any time limit within which the Insurance Ombudsman shall dispose of the complaints?", "on": "2026-11-10", "gold": ["ombudsman-time"]}
+{"q": "Can the Insurance Ombudsman award ex-gratia payment?", "on": "2026-11-10", "gold": []}
+{"q": "Are there any charges for lodging a complaint with the Insurance Ombudsman?", "on": "2026-11-10", "gold": ["ombudsman-limit"]}
+{"q": "Does the Insurance Ombudsman conduct hearings of the parties?", "on": "2026-11-10", "gold": ["ombudsman-hearing"]}
+{"q": "Can I lodge a complaint against a private Insurer?", "on": "2026-11-10", "gold": ["ombudsman-what"]}
+{"q": "Can I lodge a complaint against an Insurance Broker?", "on": "2026-11-10", "gold": ["ombudsman-what"]}
+{"q": "Can Partnership Firms/Corporate Clients/Co-operative Societies/ Associations/Trusts approach Ombudsman?", "on": "2026-11-10", "gold": ["ombudsman-group"]}
+{"q": "Can I file an appeal against a decision given by Insurance Ombudsman?", "on": "2026-11-10", "gold": ["ombudsman-binding"]}
+{"q": "Are routine administrative issues concerning agents (like non-issue of licence, non-receipt of commission etc.) entertained?", "on": "2026-11-10", "gold": []}
+{"q": "Is the office of Insurance Ombudsman covered under RTI Act 2005?", "on": "2026-11-10", "gold": []}
+{"q": "What happens after a complaint is lodged with the Insurance Ombudsman?", "on": "2026-11-10", "gold": ["ombudsman-time", "ombudsman-hearing"]}
+{"q": "What is the meaning of Insurance on Personal Lines?", "on": "2026-11-10", "gold": []}
+{"q": "Is the Insurance Ombudsman empowered to entertain a complaint which is received after the expiry of the specified time limit?", "on": "2026-11-10", "gold": ["ombudsman-who"]}
+{"q": "Under what circumstances a complaint can not be filed before and Insurance Ombudsman?", "on": "2026-11-10", "gold": ["ombudsman-court", "ombudsman-who"]}
+{"q": "Is there any time limit for Compliance of Award by Insurers?", "on": "2026-11-10", "gold": ["irdai-2024-award"]}
+{"q": "What if a member has pre-existing condition?", "on": "2026-11-10", "gold": []}
+{"q": "Can I purchase more than one policy?", "on": "2026-11-10", "gold": []}
+{"q": "Is COVID19 hospital admission covered?", "on": "2026-11-10", "gold": []}
+{"q": "What services are included in daycare treatments?", "on": "2026-11-10", "gold": []}
+{"q": "What is no room rent capping?", "on": "2026-11-10", "gold": []}
+{"q": "What is no co-pay?", "on": "2026-11-10", "gold": []}
+{"q": "What is the free refill of the cover amount?", "on": "2026-11-10", "gold": []}
+{"q": "What is a cumulative bonus?", "on": "2026-11-10", "gold": []}
+{"q": "When should I submit Pre and Post hospital admission Claims?", "on": "2026-11-10", "gold": []}
+{"q": "How do maternity and newborn baby cover work?", "on": "2026-11-10", "gold": []}
+{"q": "Can I claim a tax exemption for the amount paid for a health insurance plan?", "on": "2026-11-10", "gold": []}
+{"q": "What if I forget to pay my monthly Monthly payment before the due date?", "on": "2026-11-10", "gold": []}
+{"q": "What is a grace period?", "on": "2026-11-10", "gold": []}
+{"q": "Will I be eligible for a claim in the grace period?", "on": "2026-11-10", "gold": []}
+{"q": "How can I initiate a claim?", "on": "2026-11-10", "gold": []}
+{"q": "In which hospitals can I get a Cashless claim?", "on": "2026-11-10", "gold": []}
+{"q": "Which are the documents needed for Hospital bill refund of the claim?", "on": "2026-11-10", "gold": []}
+{"q": "What is the maximum number of claims allowed in a year?", "on": "2026-11-10", "gold": []}
+{"q": "What if I'm admitted to a non-cashless hospital? How will I get the claim?", "on": "2026-11-10", "gold": []}
+{"q": "What is a pre-existing disease?", "on": "2026-11-10", "gold": []}
+{"q": "What does permanent exclusion mean?", "on": "2026-11-10", "gold": []}
+{"q": "I entered the wrong DOB. Can I update it?", "on": "2026-11-10", "gold": []}
+{"q": "Will my premium increase on renewal?", "on": "2026-11-10", "gold": []}
+{"q": "Can I cancel this policy after purchase?", "on": "2026-11-10", "gold": []}
+{"q": "Is OPD covered?", "on": "2026-11-10", "gold": []}
+{"q": "Is dental treatment covered?", "on": "2026-11-10", "gold": []}
+{"q": "My employer provides me with health insurance coverage. Is it advisable to buy another policy on my own?", "on": "2026-11-10", "gold": []}
+{"q": "Is a medical checkup necessary before buying a policy?", "on": "2026-11-10", "gold": []}
+{"q": "Are naturopathy and homeopathy treatments covered under a health policy?", "on": "2026-11-10", "gold": []}
+{"q": "Does health insurance cover diagnostic charges like X- ray, MRI or ultrasound?", "on": "2026-11-10", "gold": []}
+{"q": "Who is a Third Party Administrator?", "on": "2026-11-10", "gold": []}
+{"q": "What do you mean by Cashless Hospitalization?", "on": "2026-11-10", "gold": []}
+{"q": "Can I avail this policy if I am not an Indian National but living in India?", "on": "2026-11-10", "gold": []}
+{"q": "Who will receive the claim amount under health insurance if the policyholder dies during the time of treatment?", "on": "2026-11-10", "gold": []}
+{"q": "How does the insurance company decide whether a disease was a pre-existing one or not?", "on": "2026-11-10", "gold": []}
+{"q": "Can I seek treatment at home and be reimbursed for it under health insurance?", "on": "2026-11-10", "gold": []}
+{"q": "Can the insurer cut my bill without explanation?", "gold": ["irdai-2024-partial", "irdai-2024-reasons"], "on": "2026-12-01"}
+{"q": "What is a deduction sheet?", "gold": [], "on": "2026-12-01"}
+{"q": "Can the insurer cut consumables in 2026?", "gold": ["irdai-2024-master", "aw-0797", "aw-0793", "aw-1093"], "on": "2026-12-01"}
+{"q": "What does IRDAI 2024 say about proportionate deduction?", "gold": ["irdai-2024-master"], "on": "2026-12-01"}
+{"q": "Is doctor's fee deduction valid?", "gold": ["aw-0074", "aw-0366", "aw-0121", "aw-0860", "aw-0018", "aw-0721", "nia-ame"], "on": "2026-12-01"}
+{"q": "Should I demand interest on the held-back amount?", "gold": ["irdai-2024-interest"], "on": "2026-12-01"}
+{"q": "Is the deduction sheet legally binding?", "gold": [], "on": "2026-12-01"}
+{"q": "Can the insurer cut my claim without giving a reason?", "gold": ["irdai-2024-partial", "irdai-2024-reasons"], "on": "2026-12-01"}
+{"q": "What is a reasonable and customary cut and is it legal?", "gold": ["aw-0082", "aw-0463", "aw-0691", "aw-1054", "aw-1441", "aw-0789", "aw-0918", "aw-0010", "aw-0073", "aw-0480", "aw-0135"], "on": "2026-12-01"}
+{"q": "Is there a time limit to challenge a part-paid claim?", "gold": ["ombudsman-who"], "on": "2026-12-01"}
+{"q": "What is the IRDAI 2024 Master Circular's position on consumables?", "gold": ["irdai-2024-master"], "on": "2026-12-01"}
+{"q": "Which expenses can the insurer deduct proportionately and which are exempt?", "gold": ["irdai-2024-master", "aw-0721", "nia-ame"], "on": "2026-12-01"}
+{"q": "How do I read my policy schedule to find my room-rent limit?", "gold": [], "on": "2026-12-01"}
+{"q": "Can I dispute a proportionate deduction applied by my insurer?", "gold": ["ombudsman-what", "ombudsman-who", "aw-0188", "aw-0232", "aw-0115", "aw-0138", "aw-0018", "aw-0147", "aw-0796", "aw-1299", "aw-1080", "aw-0135", "aw-0101", "aw-0156", "aw-0121", "aw-0860", "aw-0902", "aw-0721", "aw-0231", "aw-0285", "aw-0061"], "on": "2026-12-01"}
+{"q": "Does proportionate deduction apply when the hospital has a single room tariff for everyone?", "gold": ["aw-0231", "aw-0860", "irdai-2020-differential"], "on": "2026-12-01"}
+{"q": "Can I use RTI to get documents from a PSU health insurer about my claim?", "gold": [], "on": "2026-12-01"}
+{"q": "What is the monetary limit for the Insurance Ombudsman to take up my case?", "gold": ["ombudsman-limit"], "on": "2026-12-01"}
+{"q": "Does the 3-hour discharge clock start when the doctor signs the discharge order?", "gold": ["irdai-2024-discharge"], "on": "2026-12-01"}
+{"q": "Does the 1-hour rule mean my cashless admission is automatically approved after 60 minutes?", "gold": ["irdai-2024-cashless"], "on": "2026-12-01"}
+{"q": "Who pays if the hospital charges for an extra day because final approval took 6 hours?", "gold": ["irdai-2024-discharge"], "on": "2026-12-01"}
+{"q": "What if the hospital itself delayed uploading my final bill for 5 hours?", "gold": ["irdai-2024-discharge"], "on": "2026-12-01"}
+{"q": "What if my cashless claim is denied altogether?", "gold": ["irdai-2024-committee", "irdai-2024-partial", "irdai-2024-reasons", "ombudsman-who", "ombudsman-what", "ombudsman-how", "bima-bharosa"], "on": "2026-12-01"}
+{"q": "What Are the Turnaround Times for Each Major Health Insurer?", "gold": [], "on": "2026-12-01"}
+{"q": "What Documents Does the Insurer Need to Approve My Cashless Claim?", "gold": [], "on": "2026-12-01"}
+{"q": "What Is the Difference Between Cashless and Reimbursement Timelines?", "gold": ["irdai-2024-cashless", "irdai-2024-15days", "irdai-2024-discharge"], "on": "2026-12-01"}
+{"q": "How Do I File a Complaint on the IRDAI Bima Bharosa Portal?", "gold": ["bima-bharosa"], "on": "2026-12-01"}
+{"q": "How Does the Insurance Ombudsman Process Work?", "gold": ["ombudsman-how", "ombudsman-who", "ombudsman-what", "ombudsman-hearing", "ombudsman-time"], "on": "2026-12-01"}
+{"q": "What Happens If the Insurer Rejects My Claim After the Delay?", "gold": ["irdai-2024-committee", "irdai-2024-partial", "irdai-2024-reasons", "ombudsman-who", "ombudsman-what", "ombudsman-how", "bima-bharosa"], "on": "2026-12-01"}
+{"q": "Can I Switch My Health Insurance Policy Without Losing Coverage?", "gold": [], "on": "2026-12-01"}
+{"q": "When Should I File an RTI for Insurance Claim Delay?", "gold": [], "on": "2026-12-01"}
+{"q": "Can I send a legal notice for delay?", "gold": [], "on": "2026-12-01"}
+{"q": "What if the insurer asks for the SAME document twice?", "gold": [], "on": "2026-12-01"}
+{"q": "Does the 1-hour cashless rule apply to all insurers?", "gold": ["irdai-2024-cashless"], "on": "2026-12-01"}
+{"q": "What if the hospital is not in my insurer's network?", "gold": [], "on": "2026-12-01"}
+{"q": "Can I claim the 2% interest without a separate complaint?", "gold": ["irdai-2024-interest"], "on": "2026-12-01"}
+{"q": "Will the insurer cancel my policy if I escalate?", "gold": [], "on": "2026-12-01"}
+{"q": "What is the current interest rate for claim delay?", "gold": ["irdai-2024-interest"], "on": "2026-12-01"}
+{"q": "Can I file at the Ombudsman without a lawyer?", "gold": ["ombudsman-lawyer"], "on": "2026-12-01"}
+{"q": "Is \"Pre-Existing Disease\" exclusion legal?", "gold": [], "on": "2026-12-01"}
+{"q": "Can I claim mental-health treatment?", "gold": [], "on": "2026-12-01"}
+{"q": "What if the TPA goes silent?", "gold": ["irdai-2024-cashless", "irdai-2024-discharge", "irdai-2024-grievance", "irdai-2024-15days", "bima-bharosa", "ombudsman-who"], "on": "2026-12-01"}
+{"q": "How fast does the Ombudsman move?", "gold": ["ombudsman-time"], "on": "2026-12-01"}
+{"q": "Can I claim for daycare procedures?", "gold": [], "on": "2026-12-01"}
+{"q": "Is there a time limit to submit a reimbursement claim after discharge?", "gold": [], "on": "2026-12-01"}
+{"q": "Can I claim from two health insurance policies for the same hospitalisation?", "gold": [], "on": "2026-12-01"}
+{"q": "Does the 2% interest apply if I delayed submitting documents?", "gold": ["irdai-2024-interest"], "on": "2026-12-01"}
+{"q": "What if my claim amount exceeds the Ombudsman's ₹50 lakh limit?", "gold": ["ombudsman-limit"], "on": "2026-12-01"}
+{"q": "What is the difference between Bima Bharosa and Insurance Ombudsman?", "gold": ["bima-bharosa", "ombudsman-who", "ombudsman-what"], "on": "2026-12-01"}
+{"q": "Is the Insurance Ombudsman free?", "gold": ["ombudsman-limit"], "on": "2026-12-01"}
+{"q": "How long does the Ombudsman take?", "gold": ["ombudsman-time"], "on": "2026-12-01"}
+{"q": "What is the 8-year moratorium under the IRDAI 2024 circular?", "gold": ["irdai-2024-moratorium"], "on": "2026-12-01"}
+{"q": "Can the TPA reject my cashless without insurer approval?", "gold": ["irdai-2024-committee"], "on": "2026-12-01"}
+{"q": "Is the Ombudsman order binding on the insurer?", "gold": ["ombudsman-binding", "irdai-2024-award"], "on": "2026-12-01"}
+{"q": "Do I need a lawyer to file at Bima Bharosa?", "gold": [], "on": "2026-12-01"}
+{"q": "How do I find my insurer's grievance officer?", "gold": [], "on": "2026-12-01"}
+{"q": "What is the difference between rejection and repudiation?", "gold": [], "on": "2026-12-01"}
+{"q": "Can I file a complaint and a consumer-court case at the same time?", "gold": ["ombudsman-court"], "on": "2026-12-01"}
+{"q": "Is Bima Bharosa free to use?", "gold": [], "on": "2026-12-01"}
+{"q": "Can I file directly on Bima Bharosa without writing to the insurer first?", "gold": ["bima-bharosa"], "on": "2026-12-01"}
+{"q": "What if I lose my Bima Bharosa token number?", "gold": [], "on": "2026-12-01"}
+{"q": "Does Bima Bharosa cover corporate or group health insurance policies?", "gold": [], "on": "2026-12-01"}
+{"q": "What is the difference between Bima Bharosa and helpline 155255?", "gold": [], "on": "2026-12-01"}
+{"q": "Can NRIs file on Bima Bharosa?", "gold": [], "on": "2026-12-01"}
+{"q": "If someone ports to another insurer, does the moratorium period continue?", "gold": ["irdai-2024-moratorium"], "on": "2026-12-01"}
+{"q": "Do pre-existing diseases get covered after a moratorium if they were not disclosed?", "gold": ["irdai-2024-moratorium"], "on": "2026-12-01"}
+{"q": "Is the moratorium period a 100% guarantee that claims cannot be rejected after 5 years?", "gold": ["irdai-2024-moratorium"], "on": "2026-12-01"}
+{"q": "Can the insurer reject my claim for non-disclosure even after 5 years?", "gold": ["irdai-2024-moratorium"], "on": "2026-12-01"}
+{"q": "What does a proportionate deduction look like with real numbers?", "gold": ["aw-0188", "aw-0232", "aw-0115", "aw-0138", "aw-0018", "aw-0147", "aw-0796", "aw-1299", "aw-1080", "aw-0135", "aw-0101", "aw-0156", "aw-0121", "aw-0860", "aw-0902", "aw-0721", "aw-0231", "aw-0285", "aw-0061"], "on": "2026-12-01"}
+{"q": "Does room rent capping apply to cashless claims in group health insurance?", "gold": [], "on": "2026-12-01"}
+{"q": "Is proportionate deduction equal across different insurance companies in group health insurance?", "gold": [], "on": "2026-12-01"}
+{"q": "Can employers remove the room rent cap from a group plan?", "gold": [], "on": "2026-12-01"}
+{"q": "What happens if the hospital room costs less than the room rent cap in group health policy?", "gold": [], "on": "2026-12-01"}
+{"q": "How Does Crossing the Room Rent Cap Affect Claims in Group Health Insurance?", "gold": ["irdai-2024-master", "aw-0188", "aw-0232", "aw-0115", "aw-0138", "aw-0018", "aw-0147", "aw-0796", "aw-1299", "aw-1080", "aw-0135", "aw-0101", "aw-0156", "aw-0121", "aw-0860", "aw-0902", "aw-0721", "aw-0231", "aw-0285", "aw-0061"], "on": "2026-12-01"}
+{"q": "Is there a fee for the Insurance Ombudsman?", "gold": ["ombudsman-limit"], "on": "2026-12-01"}
+{"q": "What is the no-claim bonus and can I lose it?", "gold": [], "on": "2026-12-01"}
+{"q": "Can I claim mental harassment compensation from the insurer?", "gold": [], "on": "2026-12-01"}
+{"q": "My TPA denied cashless but the policy covers it. What next?", "gold": ["irdai-2024-committee", "irdai-2024-partial", "irdai-2024-reasons", "irdai-2024-grievance", "ombudsman-who", "ombudsman-what", "ombudsman-how", "bima-bharosa"], "on": "2026-12-01"}
+{"q": "Does Ayushman Bharat PM-JAY have its own grievance channel?", "gold": [], "on": "2026-12-01"}
+{"q": "Can I switch insurers if my claim was unfairly denied?", "gold": [], "on": "2026-12-01"}
+{"q": "What is the Role of the Insurance Ombudsman?", "gold": ["ombudsman-what"], "on": "2026-12-01"}
+{"q": "How to Contact the Insurance Ombudsman?", "gold": ["ombudsman-how"], "on": "2026-12-01"}
+{"q": "When should you approach the Insurance Ombudsman?", "gold": ["ombudsman-who", "ombudsman-what"], "on": "2026-12-01"}
+{"q": "Despite having a sufficient cover, why did the insurer settle only a partial claim?", "gold": ["irdai-2024-partial", "irdai-2024-reasons"], "on": "2026-12-01"}
+{"q": "If I claim for 7lakhs, will my room rent limit be 1% of 7lakhs or 1% of 5lakhs?", "gold": ["aw-0156", "aw-0902", "aw-0073", "aw-0138"], "on": "2026-12-01"}
+{"q": "How long will it take to process my claim?", "gold": ["irdai-2024-15days"], "on": "2026-12-01"}
+{"q": "Under which circumstances can my reimbursement claim be rejected?", "gold": [], "on": "2026-12-01"}
+{"q": "I want to increase the sum assured in my policy. Is this possible?", "gold": [], "on": "2026-12-01"}
+{"q": "Will I be covered for pre-existing diseases?", "gold": [], "on": "2026-12-01"}
+{"q": "Who pays additional charges caused by a discharge delay?", "gold": ["irdai-2024-discharge"], "on": "2026-12-01"}
+{"q": "Medical Records: Can Hospitals Refuse Copies?", "gold": [], "on": "2026-12-01"}
+{"q": "What is the Insurance Ombudsman in simple words?", "gold": ["ombudsman-what", "ombudsman-who"], "on": "2026-12-01"}
+{"q": "Why do consumers need to approach the Insurance Ombudsman?", "gold": ["ombudsman-what", "ombudsman-who"], "on": "2026-12-01"}
+{"q": "What are the rules and limits for filing an Ombudsman complaint?", "gold": ["ombudsman-limit", "ombudsman-who"], "on": "2026-12-01"}
+{"q": "How can you file a complaint with the Insurance Ombudsman?", "gold": ["ombudsman-how"], "on": "2026-12-01"}
+{"q": "What happens during the hearing?", "gold": ["ombudsman-hearing"], "on": "2026-12-01"}
+{"q": "How is the award issued?", "gold": ["ombudsman-time", "ombudsman-binding", "irdai-2024-award"], "on": "2026-12-01"}
+{"q": "How can you prevent insurance claim disputes before they happen?", "gold": [], "on": "2026-12-01"}
+{"q": "Where are the Insurance Ombudsman centres located across India?", "gold": [], "on": "2026-12-01"}
+{"q": "Which policy features help you avoid future claim disputes?", "gold": [], "on": "2026-12-01"}
+{"q": "What is the maximum claim amount that the Insurance Ombudsman can handle?", "gold": ["ombudsman-limit"], "on": "2026-12-01"}
+{"q": "Is the decision of the Insurance Ombudsman legally binding on the insurance company?", "gold": ["ombudsman-binding", "irdai-2024-award"], "on": "2026-12-01"}
+{"q": "Does a policyholder have to accept the Ombudsman's decision?", "gold": ["ombudsman-binding"], "on": "2026-12-01"}
+{"q": "Can an insurance company challenge an Ombudsman award in consumer court?", "gold": ["ombudsman-binding", "irdai-2024-award"], "on": "2026-12-01"}
+{"q": "Do I need to hire an advocate or lawyer to represent me before the Ombudsman?", "gold": ["ombudsman-lawyer"], "on": "2026-12-01"}
+{"q": "Can I file an Ombudsman complaint online?", "gold": ["ombudsman-how"], "on": "2026-12-01"}
+{"q": "What should I do if an insurer delays settling the Ombudsman award?", "gold": ["irdai-2024-award"], "on": "2026-12-01"}
+{"q": "Are claims rejected due to pre-existing conditions eligible for Ombudsman review?", "gold": ["ombudsman-what", "ombudsman-who"], "on": "2026-12-01"}
+{"q": "How long does the insurance company's Grievance Redressal Officer have to respond?", "gold": ["irdai-2024-grievance", "ombudsman-who"], "on": "2026-12-01"}
+{"q": "Does filing a complaint with the Insurance Ombudsman involve any fees?", "gold": ["ombudsman-limit"], "on": "2026-12-01"}
+{"q": "What is the time limit for approaching the Insurance Ombudsman?", "gold": ["ombudsman-who"], "on": "2026-12-01"}
+{"q": "Can I approach the Ombudsman if my policy was purchased through an online broker?", "gold": ["ombudsman-what"], "on": "2026-12-01"}
+{"q": "What happens if I have already filed a case in the consumer court?", "gold": ["ombudsman-court"], "on": "2026-12-01"}
+{"q": "What are the Types of Ombudsman in India?", "gold": [], "on": "2026-12-01"}
+{"q": "What are the Types of Complaints Handled by the Insurance Ombudsman?", "gold": ["ombudsman-what"], "on": "2026-12-01"}
+{"q": "Ombudsman Eligibility - Who Can Approach the Insurance Ombudsman?", "gold": ["ombudsman-who", "ombudsman-group", "ombudsman-how"], "on": "2026-12-01"}
+{"q": "What are the Powers, Limitations & Drawbacks of Insurance Ombudsman?", "gold": ["ombudsman-limit", "ombudsman-what", "ombudsman-binding"], "on": "2026-12-01"}
+{"q": "How much does the insurance ombudsman charge for a complaint?", "gold": ["ombudsman-limit"], "on": "2026-12-01"}
+{"q": "What is the time limit for an insurance ombudsman?", "gold": ["ombudsman-time", "ombudsman-who"], "on": "2026-12-01"}
+{"q": "Who appoints the Ombudsman?", "gold": [], "on": "2026-12-01"}
+{"q": "How do I complain about my health insurance company?", "gold": ["irdai-2024-grievance", "ombudsman-who", "ombudsman-how", "bima-bharosa"], "on": "2026-12-01"}
+{"q": "What is the IRDAI complaint email ID?", "gold": [], "on": "2026-12-01"}
+{"q": "How to complain to IRDAI against an insurance company?", "gold": ["bima-bharosa"], "on": "2026-12-01"}
+{"q": "Which Types of Complaints Can Be Lodged Against the Insurer?", "gold": ["ombudsman-what"], "on": "2026-12-01"}
+{"q": "What Happens After Filing an Ombudsman Complaint?", "gold": ["ombudsman-hearing", "ombudsman-time"], "on": "2026-12-01"}
+{"q": "What should I do if my insurance company is not responding to my claim complaint?", "gold": ["ombudsman-who", "bima-bharosa", "irdai-2024-grievance"], "on": "2026-12-01"}
+{"q": "How do I file an ombudsman complaint for a term insurance claim?", "gold": ["ombudsman-how"], "on": "2026-12-01"}
+{"q": "How much can the insurance ombudsman award?", "gold": ["ombudsman-limit"], "on": "2026-12-01"}
+{"q": "Is there any fee, and is a lawyer needed?", "gold": ["ombudsman-limit", "ombudsman-lawyer"], "on": "2026-12-01"}
+{"q": "What can be done if more than a year has passed since the claim was rejected?", "gold": ["ombudsman-who"], "on": "2026-12-01"}
+{"q": "Can a consumer commission be approached instead, or afterwards?", "gold": ["ombudsman-binding", "ombudsman-court"], "on": "2026-12-01"}
+{"q": "What happens if the insurer ignores the award?", "gold": ["irdai-2024-award"], "on": "2026-12-01"}
+{"q": "What is proportionate deduction in health insurance?", "gold": ["irdai-2024-master", "aw-0188", "aw-0232", "aw-0115", "aw-0138", "aw-0018", "aw-0147", "aw-0796", "aw-1299", "aw-1080", "aw-0135", "aw-0101", "aw-0156", "aw-0121", "aw-0860", "aw-0902", "aw-0721", "aw-0231", "aw-0285", "aw-0061"], "on": "2026-12-01"}
+{"q": "How does room rent affect health insurance claims?", "gold": ["irdai-2024-master", "aw-0188", "aw-0232", "aw-0115", "aw-0138", "aw-0018", "aw-0147", "aw-0796", "aw-1299", "aw-1080", "aw-0135", "aw-0101", "aw-0156", "aw-0121", "aw-0860", "aw-0902", "aw-0721", "aw-0231", "aw-0285", "aw-0061"], "on": "2026-12-01"}
+{"q": "What happens if the room rent exceeds the policy limit?", "gold": ["irdai-2024-master", "aw-0188", "aw-0232", "aw-0115", "aw-0138", "aw-0018", "aw-0147", "aw-0796", "aw-1299", "aw-1080", "aw-0135", "aw-0101", "aw-0156", "aw-0121", "aw-0860", "aw-0902", "aw-0721", "aw-0231", "aw-0285", "aw-0061"], "on": "2026-12-01"}
+{"q": "What should one consider regarding room rent before purchasing a policy?", "gold": [], "on": "2026-12-01"}
+{"q": "How can one ensure maximum benefits from health insurance?", "gold": [], "on": "2026-12-01"}
+{"q": "Why is my health insurance claim settlement amount reduced?", "gold": ["irdai-2024-partial", "irdai-2024-reasons"], "on": "2026-12-01"}
+{"q": "What is the difference between approved amount and settled amount?", "gold": [], "on": "2026-12-01"}
+{"q": "Can the insurer reduce my claim because I chose a higher room?", "gold": ["irdai-2024-master", "aw-0188", "aw-0232", "aw-0115", "aw-0138", "aw-0018", "aw-0147", "aw-0796", "aw-1299", "aw-1080", "aw-0135", "aw-0101", "aw-0156", "aw-0121", "aw-0860", "aw-0902", "aw-0721", "aw-0231", "aw-0285", "aw-0061"], "on": "2026-12-01"}
+{"q": "Why were gloves, syringes, and masks deducted from my claim?", "gold": ["aw-0797", "aw-1551", "aw-0603", "aw-0793", "aw-0766", "aw-1054", "aw-1441", "aw-0463", "aw-1561", "aw-1030", "aw-0034", "aw-0010"], "on": "2026-12-01"}
+{"q": "Can non-medical expenses be disputed?", "gold": ["aw-0797", "aw-1551", "aw-0603", "aw-0793", "aw-0766", "aw-1054", "aw-1441", "aw-0463", "aw-1561", "aw-1030", "aw-0034", "aw-0010"], "on": "2026-12-01"}
+{"q": "When does the three-hour deadline for cashless discharge approval begin?", "gold": ["irdai-2024-discharge"], "on": "2026-12-01"}
+{"q": "Who pays for extra hospital charges caused by a delay?", "gold": ["irdai-2024-discharge"], "on": "2026-12-01"}
+{"q": "Cashless Discharge Approval Delayed? What To Do If The Insurer Takes Over Three Hours", "gold": ["irdai-2024-discharge", "irdai-2024-grievance", "bima-bharosa"], "on": "2026-12-01"}
+{"q": "What happens if anybody exceeds their room rent eligibility?", "gold": ["irdai-2024-master", "aw-0188", "aw-0232", "aw-0115", "aw-0138", "aw-0018", "aw-0147", "aw-0796", "aw-1299", "aw-1080", "aw-0135", "aw-0101", "aw-0156", "aw-0121", "aw-0860", "aw-0902", "aw-0721", "aw-0231", "aw-0285", "aw-0061"], "on": "2026-12-01"}
+{"q": "What is the no limit on room rent?", "gold": [], "on": "2026-12-01"}
+{"q": "Does Your Room Rent Include Nursing Charges?", "gold": ["aw-0018"], "on": "2026-12-01"}
+{"q": "Can You Change the Room Rent Limit?", "gold": [], "on": "2026-12-01"}
+{"q": "Can I upgrade my policy to remove the room rent limit?", "gold": [], "on": "2026-12-01"}
+{"q": "Is it worth paying higher premiums for a policy without a room rent limit?", "gold": [], "on": "2026-12-01"}
+{"q": "Do corporate health insurance plans have room rent limits?", "gold": [], "on": "2026-12-01"}
+{"q": "How long does cashless health insurance claim authorisation take in 2025?", "gold": ["irdai-2024-cashless", "irdai-2024-discharge"], "on": "2026-12-01"}
+{"q": "How much time does it take to settle a Mediclaim?", "gold": ["irdai-2024-15days"], "on": "2026-12-01"}
+{"q": "How to check health insurance claim status online?", "gold": [], "on": "2026-12-01"}
+{"q": "Do I have to undergo any medical examination before buying a health insurance?", "gold": [], "on": "2026-12-01"}
+{"q": "Can I still claim if hospitalisation is less than 24 hours?", "gold": [], "on": "2026-12-01"}
+{"q": "Can a person have more than one health insurance policy?", "gold": [], "on": "2026-12-01"}
+{"q": "What is a 'Free Look Period'?", "gold": [], "on": "2026-12-01"}
+{"q": "How can I pay my policy premium?", "gold": [], "on": "2026-12-01"}
+{"q": "What is meant by donor expenses?", "gold": [], "on": "2026-12-01"}
+{"q": "Is maternity covered in standard health insurance policies?", "gold": [], "on": "2026-12-01"}
+{"q": "I have been recently diagnosed with a medical condition. Will I be allowed health insurance?", "gold": [], "on": "2026-12-01"}
+{"q": "What are deductibles?", "gold": [], "on": "2026-12-01"}
+{"q": "What does cashless hospitalisation mean?", "gold": [], "on": "2026-12-01"}

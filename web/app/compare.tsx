@@ -119,8 +119,15 @@ function PolicyCard({ p, found, onEdit, onRemove }: { p: PolicyRead; found: stri
   );
 }
 
-type Found = { name: string; found: boolean; hits: { page: number; text: string }[] };
+type Clause = { page: number; text: string };
+type Found = { name: string; found: boolean; hits: Clause[]; maybe?: Clause };
 const QUESTIONS = ["Is dental treatment covered?", "Is treatment outside India covered?", "Is mental illness covered?", "Can I cancel and get my premium back?"];
+
+function Clauses({ x }: { x: Found }) {
+  const quote = (h: Clause) => <p key={h.text} className="small">“{h.text}” Page {h.page}.</p>;
+  if (!x.found) return <><p className="small soft">No clause clearly answers this. That doesn&apos;t mean it isn&apos;t covered.</p>{x.maybe && <details><summary>See the closest clause</summary>{quote(x.maybe)}</details>}</>;
+  return <>{quote(x.hits[0])}{x.hits.length > 1 && <details><summary>{x.hits.length === 2 ? "One more clause" : "Two more clauses"} that may help</summary>{x.hits.slice(1).map(quote)}</details>}</>;
+}
 
 function AskThem({ policies }: { policies: PolicyRead[] }) {
   const [q, setQ] = useState("");
@@ -136,12 +143,12 @@ function AskThem({ policies }: { policies: PolicyRead[] }) {
   };
   return (
     <section><h2>Ask {have.length > 1 ? "all of them" : "this policy"} a question</h2>
-      <p className="soft">For anything the table leaves out. You get the closest clause from each policy, word for word.</p>
+      <p className="soft">For anything the table leaves out. You get the closest clause from each policy, word for word. The search can pick the wrong clause, so read it before you rely on it.</p>
       <form onSubmit={(e) => { e.preventDefault(); void ask(q); }}><label>Your question<input value={q} maxLength={400} onChange={(e) => setQ(e.target.value)} /></label><button className="btn" style={{ marginTop: 12 }} disabled={busy || q.trim().length < 3}>{busy ? "Searching…" : "Search the policies"}</button></form>
       <div className="row" style={{ marginTop: 14 }}>{QUESTIONS.map((x) => <button key={x} className="chip small" disabled={busy} onClick={() => { setQ(x); void ask(x); }}>{x}</button>)}</div>
       {busy && <p className="small soft" role="status">The first question takes longer, because every clause is read once.</p>}
       {err && <p className="err" role="alert">{err}</p>}
-      {a && <div aria-live="polite" style={{ marginTop: 22 }}><h3>{a.q}</h3><div className="cards">{a.answers.map((x, i) => <div key={i} className="card"><strong>{x.name}</strong>{x.found ? x.hits.slice(0, 1).map((h) => <p key={h.text} className="small">“{h.text}” Page {h.page}.</p>) : <p className="small soft">No clause close to this question.</p>}</div>)}</div></div>}
+      {a && <div aria-live="polite" style={{ marginTop: 22 }}><h3>{a.q}</h3><div className="cards">{a.answers.map((x, i) => <div key={i} className="card"><strong>{x.name}</strong><Clauses x={x} /></div>)}</div></div>}
     </section>
   );
 }

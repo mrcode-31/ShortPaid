@@ -1,6 +1,6 @@
 {
- "hand_labelled_numbers": 339,
- "hand_labelled_room_rules": 80,
+ "hand_labelled_numbers": 965,
+ "hand_labelled_room_rules": 968,
  "insurers_left_out": {
   "hardest_numbers": 132,
   "meaning_right": 0.8485,
@@ -46,5 +46,6 @@
    70,
    72
   ]
- }
+ },
+ "quick_labels": 7464
 }

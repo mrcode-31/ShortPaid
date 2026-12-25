@@ -20,6 +20,7 @@ c, f, g = load("claims.json"), load("classifier.json"), load("rag.json")
 lm, us = load("parts/llm_baseline.json"), load("parts/llm_baseline_ours.json")
 w = load("policies.json")
 rp = load("real_policies.json")
+qt = load("question_tests.json")
 a = load("aspects.json")
 cr = load("clause_reader.json"); lo, ka = cr["insurers_left_out"], cr["kept_aside_wordings"]
 md = f"""**Whole claims, from upload to answer.** Four sets of 24 invented claims with invented policies and hand-written bills in 22 designs, some scanned or photographed. Almost none of the item names are in the training lists (25 of 315 in the fourth set are).
@@ -79,12 +80,15 @@ The first row is the fair estimate for a policy it has not seen. The earlier ver
 {table(["Version", "Rules found", "Wrong rules filled in", "Wordings with no mistake"], [[n, f"{ka[k]['rules_found']} of {ka['rules']}", ka[k]['wrong_rules'], f"{ka[k]['fully_right']} of {ka['policies']}"] for n, k in (("Patterns only", "before"), ("With the trained clause reader, first look", "first_look"), ("After fixing what it showed", "after_fixes"))])}
 
 The first look is the fair score, and the gain there is small.
-**Published wordings picked at random.** Two more groups from irdai.gov.in, none of them read by the app before. The right answers were written down before each run. About half have no rule that holds for every buyer, so filling in nothing is right there. The first group was used to fix the reader. The second was read only after the fixes were finished.
+**Real policies it had never read.** Published wordings of Indian insurers. The right answers were written down before each run, and the first score is the one that counts, because each group was then used to find mistakes. Close to half have no rule that holds for every buyer, so filling in nothing is right there. The writer of the answers built the app and is not an insurance expert.
 
-{table(["Group", "Version", "Rules found", "Wrong rules filled in", "Wordings with no mistake"], [[g, v, f"{r['rules_found']} of {n['rules']}", r['wrong_rules'], f"{r['fully_right']} of {n['policies']}"] for g, v, r, n in (("First 100", "Before the fixes", rp['first'], rp['first']), ("Next 97", "Before the fixes", rp['second']['before'], rp['second']), ("Next 97", "After the fixes", rp['second']['after'], rp['second']))])}
+{table(["Group", "Version", "Rules found", "Wrong rules filled in", "Policies with no mistake"], [[r["group"], r["version"], f"{r['rules_found']} of {r['rules']}", r["wrong_rules"], f"{r['fully_right']} of {r['policies']} ({pct(r['fully_right'] / r['policies'])})"] for r in rp["first_runs"]])}
 
-The clause reader learned from {cr['hand_labelled_numbers']} numbers and {cr['hand_labelled_room_rules']} room rules labelled by hand in 119 other published policies, plus invented wording.
-On insurers left out of its training it gave the right meaning to {pct(lo['meaning_right'])} of the {lo['hardest_numbers']} hardest numbers, and knew whether a rule holds only for some people in {pct(lo['holds_for_some_right'])} of {lo['holds_for_some_only']}.
+{rp["note"]}
+
+The clause reader learned from {cr['hand_labelled_numbers']:,} numbers and {cr['hand_labelled_room_rules']:,} room rules labelled by hand in published policies, about {cr['quick_labels']:,} more labelled quickly, and invented wording.
+A second small model (`shortpaid/verdict.py`) then weighs what the patterns, the clause reader and the checks say about each number, and keeps one value per rule or none. It learned from three clause readers that had each never seen a third of the insurers, so it knows how far to trust one on a new insurer.
+With insurers kept apart in that way, {rp["seen"]["fully_right"]} of the {rp["seen"]["policies"]} policies read so far come out with no mistake. The hand-written patterns were fixed on those same policies, so that figure is too kind.
 
 **Facts for comparing policies.** {a['facts']} facts (waiting periods, benefits, bonus, deadlines) in {a['policies']} published wordings, written down by hand before the reader was run on them (`scripts/eval_aspects.py`).
 
@@ -92,15 +96,15 @@ On insurers left out of its training it gave the right meaning to {pct(lo['meani
 
 The first row is the fair estimate. Most of the wrong ones are benefits that depend on the plan, so every answer opens to its clause and page.
 
-**Finding the right rule.** {g['fresh']['questions']} fresh questions, written before the search was tried on them, and {g['tuned']['questions']} that were used for tuning.
+**Answering questions.** Two searches answer questions: one over the rules library, one over the policies you upload. Both weigh keywords, meaning, a small reranker and a larger one, and both refuse when nothing fits. A public model far too slow for the app (Qwen3-Reranker-4B) marked which clauses of published policies answer a question, and the larger reranker learned from those marks.
 
-{table(["Search", "Right first, fresh", "Right first, tuned", "Out-of-date or wrong-insurer result in top 3, tuned"], [[k, pct(v['top1']), pct(g['tuned']['retrieval'][k]['top1']), pct(g['tuned']['retrieval'][k]['out_of_date_or_wrong_insurer_in_top3'])] for k, v in g['fresh']['retrieval'].items()])}
+{table(["Test, each asked once", "Version", "Questions", "Right"], [[t["name"], t["version"], t["questions"], f"{t['right']} ({pct(t['right'] / t['questions'])})"] for t in qt["first_runs"]])}
 
-For questions the library cannot answer, the app should refuse.
+{qt["note"]}
 
-{table(["Version", f"Refused, fresh ({g['fresh']['unanswerable']})", f"Refused, tuned ({g['tuned']['unanswerable']})"], [[k, pct(v['refused_when_unanswerable']), pct(g['tuned']['answers'][k]['refused_when_unanswerable'])] for k, v in g['fresh']['answers'].items()])}
+The rules-library search on {g['tuned']['questions'] + g['tuned']['unanswerable']} practice questions, which is kinder than a new question would be:
 
-These sets are small, so one question moves a fresh score by {100 / g['fresh']['questions']:.0f} points.
+{table(["Search", "Right first", "In the first three"], [[k, pct(v['top1']), pct(v['top3'])] for k, v in g['tuned']['retrieval'].items()])}
 """
 p = ROOT / "README.md"
 s = p.read_text()

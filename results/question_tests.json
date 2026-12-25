@@ -1,0 +1,41 @@
+{
+ "first_runs": [
+  {
+   "name": "Rules library, first round",
+   "version": "Before any of the search work",
+   "questions": 90,
+   "right": 54
+  },
+  {
+   "name": "Rules library, first round",
+   "version": "New search",
+   "questions": 90,
+   "right": 59
+  },
+  {
+   "name": "Uploaded policies, first round",
+   "version": "Before any of the search work",
+   "questions": 100,
+   "right": 37
+  },
+  {
+   "name": "Uploaded policies, first round",
+   "version": "New search",
+   "questions": 100,
+   "right": 47
+  },
+  {
+   "name": "Rules library, second round",
+   "version": "After teaching the larger reranker",
+   "questions": 74,
+   "right": 58
+  },
+  {
+   "name": "Uploaded policies, second round",
+   "version": "After teaching the larger reranker",
+   "questions": 100,
+   "right": 61
+  }
+ ],
+ "note": "The questions were copied from public FAQ pages and each round used new questions. The answers for the rules library were written down before the run. The policy questions went to 25 policies in each round, and the answers were judged afterwards by reading the policies. \"Right\" means that the first source or clause shown answers the question, or that the app says it found nothing when nothing answers it. In the last test the right clause was among the three shown for 66 of the 100. The misses of the second round were then used to improve the search once more, so the version in this repository has no score on new questions yet. On 279 and 260 practice questions, each kept out of the fit that scored it, the two searches got 83% and 78% right. The second of these uses marks from the larger model, not a person's reading."
+}

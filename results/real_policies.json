@@ -19,5 +19,79 @@
    "wrong_rules": 17,
    "fully_right": 77
   }
+ },
+ "first_runs": [
+  {
+   "group": "100 policies from irdai.gov.in",
+   "version": "the first one tested",
+   "rules_found": 63,
+   "rules": 83,
+   "wrong_rules": 35,
+   "fully_right": 67,
+   "policies": 100
+  },
+  {
+   "group": "97 more",
+   "version": "before the fixes",
+   "rules_found": 78,
+   "rules": 85,
+   "wrong_rules": 28,
+   "fully_right": 74,
+   "policies": 97
+  },
+  {
+   "group": "The same 97",
+   "version": "after the fixes",
+   "rules_found": 76,
+   "rules": 85,
+   "wrong_rules": 17,
+   "fully_right": 77,
+   "policies": 97
+  },
+  {
+   "group": "100 more, answers sealed first",
+   "version": "retrained reader and the learned final decision",
+   "rules_found": 94,
+   "rules": 107,
+   "wrong_rules": 7,
+   "fully_right": 83,
+   "policies": 100
+  },
+  {
+   "group": "60 newer ones from brokers and insurers, answers sealed first",
+   "version": "retrained again on everything read before",
+   "rules_found": 73,
+   "rules": 79,
+   "wrong_rules": 4,
+   "fully_right": 52,
+   "policies": 60
+  },
+  {
+   "group": "30 more, mostly unlike any policy read before",
+   "version": "after fixing what the 60 showed",
+   "rules_found": 29,
+   "rules": 29,
+   "wrong_rules": 6,
+   "fully_right": 26,
+   "policies": 30
+  },
+  {
+   "group": "9 more, long brochures",
+   "version": "after fixing what the 30 showed",
+   "rules_found": 5,
+   "rules": 5,
+   "wrong_rules": 4,
+   "fully_right": 7,
+   "policies": 9
+  }
+ ],
+ "note": "The answers were written by reading the policies before each run, and the counts are the first scores against them. Reading the disputed clauses again showed five mistakes in those answers. Corrected, the sealed 100 stands at 82 instead of 83 and the 60 at 53 instead of 52. Over the last 99 policies that is 86 with no mistake (87%).",
+ "seen": {
+  "fully_right": 560,
+  "policies": 577
+ },
+ "now": {
+  "fully_right": 666,
+  "policies": 676
  }
 }

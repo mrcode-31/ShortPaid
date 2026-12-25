@@ -1,6 +1,7 @@
 """Policy comparison, porting and the page-level reader. No trained models needed."""
 from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from pydantic import ValidationError
@@ -170,3 +171,22 @@ def test_search_skips_definitions_and_admits_no_answer():
     ask = lambda ts: search.ask("Is dental covered?", [("A", [{"page": i + 1, "text": t} for i, t in enumerate(ts)])], embed, lambda q, xs: [score[x] for x in xs])[0]  # noqa: E731
     assert ask(texts)["hits"][0]["page"] == 2
     assert ask(texts[2:]) == {"name": "A", "found": False, "hits": []}
+
+
+def test_words_printed_sideways_in_the_margin_are_left_out():
+    from types import SimpleNamespace as Page
+
+    def a_page(level, side):
+        chars = [{"text": "a", "upright": True}] * level + [{"text": "b", "upright": False}] * side
+        return Page(chars=chars, filter=lambda keep: Page(chars=[c for c in chars if keep(c)]))
+    assert len(aspects._level(a_page(100, 10)).chars) == 100
+    assert len(aspects._level(a_page(5, 100)).chars) == 105          # the whole page is printed sideways
+
+
+def test_a_font_without_a_letter_table_is_still_read():
+    from shortpaid.aspects import _readable
+    say = "The Company will pay the Insured for treatment in the Hospital and for the room as stated in this policy"
+    page = SimpleNamespace(chars=[{"text": f"(cid:{ord(c) - 29})"} for c in say])
+    assert "".join(c["text"] for c in _readable(page).chars) == say
+    noise = SimpleNamespace(chars=[{"text": f"(cid:{40 + i % 50})"} for i in range(200)])
+    assert _readable(noise).chars[0]["text"].startswith("(cid:")

@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 MODELS = Path(os.environ.get("SHORTPAID_MODELS", Path(__file__).resolve().parent.parent / "models"))
-NEEDED = ("minilm", "reranker", "line_classifier", "layout_tagger", "clause_reader")      # what the app uses, and what the Dockerfile must copy
+NEEDED = ("minilm", "reranker", "ranker", "line_classifier", "layout_tagger", "clause_reader")      # what the app uses, and what the Dockerfile must copy
 
 
 def missing():
@@ -75,18 +75,26 @@ class Embedder:
 
 
 class Reranker:
-    """Cross-encoder (ms-marco-MiniLM-L6-v2) that reads a question and a passage together."""
+    """A model that reads a question and a passage together and says how well they fit.
 
-    def __init__(self):
+    `reranker` is ms-marco-MiniLM-L6-v2, fine-tuned here on everyday questions (scripts/train_reranker.py). It is small, so it
+    reads many passages. `ranker` is gte-reranker-modernbert-base, larger and slower, for the last few. It learned what counts as
+    an answer from marks given by a far larger public model (scripts/train_ranker.py)."""
+
+    def __init__(self, name="reranker"):
         import onnxruntime as ort
         from tokenizers import Tokenizer
-        self.s = ort.InferenceSession(str(MODELS / "reranker" / "model.onnx"), providers=["CPUExecutionProvider"])
-        self.tok = Tokenizer.from_file(str(MODELS / "reranker" / "tokenizer.json"))
+        self.s = ort.InferenceSession(str(MODELS / name / "model.onnx"), providers=["CPUExecutionProvider"])
+        self.tok = Tokenizer.from_file(str(MODELS / name / "tokenizer.json"))
         self.tok.enable_truncation(320)
-        self.tok.enable_padding()
+        self.tok.enable_padding(pad_id=self.tok.token_to_id("[PAD]"), pad_token="[PAD]")
         self.names = {i.name for i in self.s.get_inputs()}
 
     def __call__(self, question, passages):
-        enc = self.tok.encode_batch([(question, p) for p in passages])
-        x = {"input_ids": [e.ids for e in enc], "attention_mask": [e.attention_mask for e in enc], "token_type_ids": [e.type_ids for e in enc]}
-        return self.s.run(None, {k: np.array(v, np.int64) for k, v in x.items() if k in self.names})[0].reshape(-1)
+        out = np.zeros(len(passages))
+        order = sorted(range(len(passages)), key=lambda i: len(passages[i]))      # passages of like length share a batch
+        for at in (order[i:i + 16] for i in range(0, len(order), 16)):
+            enc = self.tok.encode_batch([(question, passages[i]) for i in at])
+            x = {"input_ids": [e.ids for e in enc], "attention_mask": [e.attention_mask for e in enc], "token_type_ids": [e.type_ids for e in enc]}
+            out[at] = self.s.run(None, {k: np.array(v, np.int64) for k, v in x.items() if k in self.names})[0].reshape(-1)
+        return out

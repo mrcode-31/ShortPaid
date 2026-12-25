@@ -185,3 +185,97 @@ def test_a_share_everybody_pays_is_filled_in():
 def test_room_limits_that_hold_for_everybody_stay():
     t = _published("Room Rent, Boarding and Nursing limited to 1% of Sum Insured (excluding cumulative bonus) per day subject to a maximum of Rs.4,000/- per day.")["terms"]
     assert (t["room_cap_pct"]["value"], t["room_cap"]["value"]) == (1, 4000)
+
+
+@pytest.mark.parametrize("rule,want", [
+    ("In case you opt for a room with rent higher than the limit, we shall pay all other expenses as per the entitled room category.", {"all", "associated"}),
+    ("Under both the plans, if a room of a higher category is taken, all other charges will be reduced in the same proportion.", {"all"}),
+    ("Under Silver Plan, if a room of a higher category is taken, all other charges will be reduced in the same proportion.", {None}),
+    ("Tips for a smooth claim. Please choose your room carefully within your entitled limit. Most of the policies contain a room rent limit with proportionate deduction clause.", {None})])
+def test_whose_rule_it_is_when_a_dearer_room_is_taken(rule, want):
+    assert _published(rule)["terms"].get("room_scope", {}).get("value") in want
+
+
+def test_a_small_daily_room_limit_is_believed():
+    from shortpaid.clausemodel import plausible
+    assert plausible("room_cap", 150) and not plausible("room_cap", 60) and not plausible("deductible", 150)
+
+
+def _look(field, value, before, after):
+    """What second_look says about a number that stands between two pieces of wording."""
+    return policydoc.second_look(field, value, f"{before} {value:g}% {after}"[-160:], f"{FILLER} {before} {value:g}% {after} {FILLER}".replace("\n", " "))
+
+
+@pytest.mark.parametrize("field,value,before,after,want", [
+    ("room_cap_pct", 1, "Under Gold plan - for sums insured of up to 1.5 lakhs, the following limits shall apply: Room and nursing expenses up to", "of the Sum Insured per day", "some"),
+    ("icu_cap_pct", 2, "Intensive Care Unit charges up to", "of Base Sum Insured Covered up to Sum Insured", "some"),
+    ("room_cap_pct", 1, "Room rent options:", ", 1.5% or 2% of the Sum Insured", "some"),
+    ("room_cap_pct", 1, "Sub limit per day for room expenses: Sum Insured less than 3 Lakh:", "of Basic Sum Insured", "some"),
+    ("room_cap_pct", 1, "Room, boarding and nursing", "of the Deductible Amount per day", "other"),
+    ("room_cap_pct", 1, "Room, boarding and nursing expenses up to", "of the Sum Insured per day", None),
+    ("copay_pct", 20, "Treatment abroad. This benefit is available for 45 days. A co-payment of", "applies to every claim", "some"),
+    ("copay_pct", 50, "For claims of pre-existing conditions - co-payment of", "shall be applicable", "some"),
+    ("copay_pct", 20, "Co-payment add on: the policyholder shall bear", "of the final claim amount", "some")])
+def test_the_words_around_a_number_say_whose_limit_it_is(field, value, before, after, want):
+    assert _look(field, value, before, after) == want
+
+
+def test_a_share_that_every_sum_insured_has_in_common():
+    t = _published("Room Rent, Boarding, Nursing Expenses: Up to SI INR 5 Lakhs: Up to 2% of the sum insured subject to a maximum of Rs. 5,000 per day. SI INR 6, 8, 10 Lakhs: Up to 2% of the sum insured subject to a maximum of Rs. 10,000 per day.")["terms"]
+    assert t["room_cap_pct"]["value"] == 2 and not t.get("room_cap", {}).get("value")
+    t = _published("Room Rent, Boarding, Nursing Expenses: Up to SI INR 5 Lakhs: Up to 2% of the sum insured. SI INR 6, 8, 10 Lakhs: Up to 1% of the sum insured.")["terms"]
+    assert not t.get("room_cap_pct", {}).get("value")
+
+
+@pytest.mark.parametrize("rule,want", [
+    ("Compulsory co-payment: Insured has to bear 20% of admissible claim amount in each and every claim.", 20),
+    ("Mandatory co-payment - 10% co-payment is applicable on each and every claim on the admissible hospitalisation bill.", 10),
+    ("A co-payment of 20% is applicable on each and every claim under this benefit.", None),
+    ("A compulsory co-payment of 10% is applicable on all claims irrespective of age of entry in to the policy under Active Plan.", None)])
+def test_who_pays_the_share(rule, want):
+    assert _published(rule)["terms"].get("copay_pct", {}).get("value") == want
+
+
+def test_what_a_policy_calls_associated_expenses():
+    says = "If the room rent is higher than the limit, we pay only a pro-rated portion of the total Associated Medical Expenses. Associated Medical Expenses shall include "
+    for listed, want in (("room rent, nursing charges, medical practitioners' fees, diagnostics and operation theatre charges.", "associated"),
+                         ("room rent, nursing charges and theatre charges excluding cost of pharmacy and consumables, cost of implants.", "associated"),
+                         ("room rent, nursing charges, theatre charges, medicines and consumables.", "all")):
+        assert _published(says + listed)["terms"]["room_scope"]["value"] == want
+
+
+def test_a_room_rule_inside_an_option_is_not_filled_in():
+    rule = "Room Rent Modification Option. On availing this option, limits specified above will stand modified as below. Room Rent, boarding and Nursing: 1% of the Basic Sum Insured. In case Room Rent exceeds the aforesaid limits, all Associated Medical Expenses shall be paid in the same proportion as the admissible rate bears to the actual rate."
+    assert "room_scope" not in _published(rule)["terms"]
+    assert "copay_pct" not in _published("Preferred network option: A co-payment of 20% will be applicable on each and every claim in case the treatment is taken in a hospital which is not in the list.")["terms"]
+
+
+@pytest.mark.parametrize("rule,want", [
+    ("Compulsory co-payment: Insured has to bear 20% (Twenty percent) of admissible claim amount in each and every claim.", 20),
+    ("Mandatory Co-payment of 20% shall be applicable on all claims. The insured shall have the option to reduce the co-payment to 0% or 10%.", 20),
+    ("Co-payment: This policy is subject to co-payment of 20% of each and every claim amount for fresh as well as renewal policies for insured persons, as stated on the next page.", None),
+    ("Co-payment (Applicable for insured persons whose age at the time of entry is above 65 years): Each and every claim under the Policy shall be subject to a Copayment of 20% applicable to claim amount.", None)])
+def test_the_share_and_the_words_that_go_with_it(rule, want):
+    assert _published(rule)["terms"].get("copay_pct", {}).get("value") == want
+
+
+def test_plan_columns():
+    same = "Benefits Silver Gold Diamond Platinum. ii. Room, Boarding and 1 % of the 1 % of the Sum 1% of the Sum 1% of the Sum Nursing Expenses as Sum Insured Insured per day Insured per day Insured per day iii. Surgeon fees as per limits."
+    assert _published(same)["terms"]["room_cap_pct"]["value"] == 1
+    others_pay_actuals = "Room - Up to 1% of SI or actual, whichever is lower Actual Actual. Room/ ICU Charges (per day per insured person) ICU - Up to 2% of SI or actual, whichever is lower Actual Actual."
+    assert not {"room_cap_pct", "icu_cap_pct"} & set(_published(others_pay_actuals)["terms"])
+    gold = "Room, boarding, nursing expenses as provided by the Hospital at 2% of the Sum Insured, subject to a maximum of Rs. 5,000/- per day. Features of Gold Plan. Room, boarding, nursing expenses as per the limits given below; Basic Sum Insured (Rs.) Limit (Rs.) 3,00,000 Up to 5000 per day 5,00,000 Private Single A/c Room. "
+    assert "room_cap_pct" not in _published(gold + "Where Gold Plan is opted, the benefits under Gold Plan only shall be applicable.")["terms"]
+
+
+@pytest.mark.parametrize("rule", [
+    "Cap on Room Rent. If the Insured Person incurs Room Rent that is higher than the eligible Room Rent then We will pay only a rateable proportion of the Associated Medical Expenses. In case this Cover is not opted for, Insured will get the eligible Room Rent and Associated Medical Expenses.",
+    "Room Rent Modification: if this Optional Benefit is opted, the Room Category is Twin Sharing Room. If the Room Rent incurred is higher than the eligible Room Rent, the Insured Person shall bear the ratable proportion of the total Associated Medical Expenses."])
+def test_a_room_rule_that_comes_with_a_choice_is_not_filled_in(rule):
+    assert "room_scope" not in _published(rule)["terms"]
+
+
+def test_sums_in_a_premium_table_or_an_example_are_not_the_sum_insured():
+    assert "sum_insured" not in policydoc.certificate("Period from 01/04/2024 to 31/03/2025\nSum Insured 2 Lakhs 3 Lakhs 5 Lakhs\n")["terms"]
+    assert not policydoc.one_sum("Illustration 1. Sum insured of Rs10,00,000/- for each individual is Rs10,00,000/-")
+    assert policydoc.one_sum("The total shall not exceed the Sum Insured of Rs 30,000 per person")["value"] == 30000

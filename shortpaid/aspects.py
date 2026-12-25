@@ -48,27 +48,86 @@ def rupees(num: str, unit: str | None) -> float:
 
 # ---------------------------------------------------------------- pages
 
-def _columns(page, plain: str) -> str:
-    """Text of one page. Two printed columns are read one after the other, not across."""
-    chars = page.chars
-    if len(chars) < 600:
+def _printed_rows(chars):
+    """Letters grouped into printed lines, top to bottom: [(top, bottom, left edges, right edges)]."""
+    rows = []
+    for c in sorted(chars, key=_middle):
+        if rows and _middle(c) - rows[-1][0] < 3.2:
+            rows[-1][1].append(c)
+        else:
+            rows.append((_middle(c), [c]))
+    return [(min(c["top"] for c in r), max(c["bottom"] for c in r), np.array([c["x0"] for c in r]), np.array([c["x1"] for c in r])) for _, r in rows]
+
+
+def _middle(c):
+    return (c["top"] + c["bottom"]) / 2
+
+
+def _columns(chars: list[dict], edges: list[dict], w: float, plain: str) -> str:
+    """Text of one page. Two printed columns are read one after the other, not across. A heading or a paragraph as wide as
+    the page is read where it stands, and what lies above and below it is looked at separately."""
+    from pdfplumber.utils.text import extract_text
+    ink = [c for c in chars if not c["text"].isspace()]
+    if len(ink) < 600:
         return plain
-    w = page.width
-    x0, x1 = np.array([c["x0"] for c in chars]), np.array([c["x1"] for c in chars])
-    ink = np.array([not c["text"].isspace() for c in chars])
-    x0, x1 = x0[ink], x1[ink]
-    # A gutter is a strip 8 points wide, near the middle, that almost no letter touches on the whole page.
-    tries = [(int(((x1 > x - 4) & (x0 < x + 4)).sum()), abs(x - w / 2), x) for x in np.arange(.42, .585, .005) * w]
-    touch, _, x = min(tries)
-    left = float((x1 <= x).mean())
-    if touch > .004 * len(x0) or not .25 < left < .75:
+    rows = _printed_rows(ink)
+
+    def look(x):                                                     # which lines run across a strip 6 points wide, which have words on both sides of it
+        cross = [bool(((b > x - 3) & (a < x + 3)).any()) for _, _, a, b in rows]
+        return cross, [not c and bool((b <= x).any() and (a >= x).any()) for c, (_, _, a, b) in zip(cross, rows)]
+
+    def cost(x):
+        cross, both = look(x)
+        return sum(cross) - .3 * sum(both), abs(x - w / 2), x
+    x = min(cost(x) for x in np.arange(.38, .625, .005) * w)[2]
+    cross, both = look(x)
+    if sum(both) < 10 or sum(both) < .8 * sum(cross):
         return plain
-    sides = [page.crop(b).extract_text() or "" for b in ((0, 0, x, page.height), (x, 0, w, page.height))]
-    # A table of "cover | limit" also has a clear strip. Reading it down would lose which limit belongs to which cover.
-    rules = {round(e["top"]) for e in page.edges if e["orientation"] == "h" and e["x0"] < x - 30}
-    if len(rules) > 11 or any(np.mean([len(line) for line in side.splitlines()] or [0]) < 34 for side in sides):
-        return plain
-    return "\n".join(sides)
+    sides: dict = {}                                                 # ruled lines that go on over the gutter belong to a table
+    for e in edges:
+        if e["orientation"] == "h" and e["x1"] - e["x0"] > 15:
+            s = sides.setdefault(round(e["top"] / 2), [False, False])
+            s[0] |= e["x0"] < x - 20 and e["x1"] > x - 25
+            s[1] |= e["x1"] > x + 20 and e["x0"] < x + 25
+    ruled = [2 * y for y, s in sides.items() if all(s)]
+    out, split, i = [], False, 0
+    while i < len(rows):
+        j = i
+        while j < len(rows) and cross[j] == cross[i]:
+            j += 1
+        top = (rows[i - 1][1] + rows[i][0]) / 2 if i else -1e9
+        end = (rows[j - 1][1] + rows[j][0]) / 2 if j < len(rows) else 1e9
+        part = [c for c in chars if top <= _middle(c) < end]
+        if not cross[i] and sum(both[i:j]) >= 5:
+            two = [extract_text(z) if z else "" for z in ([c for c in part if (c["x0"] + c["x1"]) / 2 < x], [c for c in part if (c["x0"] + c["x1"]) / 2 >= x])]
+            # A table of "cover | limit" also has a clear strip. Reading it down would lose which limit belongs to which cover.
+            if sum(top - 3 <= y <= end + 3 for y in ruled) <= max(3, .12 * (j - i)) and all(np.mean([len(q) for q in t.splitlines()] or [0]) >= 26 for t in two):
+                out, split, i = out + two, True, j
+                continue
+        out.append(extract_text(part) if part else "")
+        i = j
+    return "\n".join(t for t in out if t) if split else plain
+
+
+def _readable(page):
+    """Some fonts carry no letter table, so the page comes out as "(cid:54)(cid:83)". Their numbers are the usual order of
+    letters 29 places lower. Used only when that gives real words."""
+    odd = [(c, int(m[1])) for c in page.chars if (m := re.fullmatch(r"\(cid:(\d+)\)", c["text"]))]
+    if len(odd) < 20:
+        return page
+    letters = {191: "fi", 192: "fl"} | {n: chr(n + 29) for n in range(3, 98)}
+    text = "".join(letters.get(n, " ") for _, n in odd)
+    if len(re.findall(r"(?<![a-z])(?:the|of|and|to|in|is|for|policy|insured)(?![a-z])", text, re.I)) < len(odd) / 60:
+        return page
+    for c, n in odd:
+        c["text"] = letters.get(n, " ")
+    return page
+
+
+def _level(page):
+    """The page without words printed sideways in its margin, which would land in the middle of its lines."""
+    side = sum(not c["upright"] for c in page.chars)
+    return page.filter(lambda o: o.get("upright", True)) if 0 < side < .2 * len(page.chars) else page
 
 
 def pages(data: bytes, most=120) -> tuple[list[str], list[str]]:
@@ -76,11 +135,12 @@ def pages(data: bytes, most=120) -> tuple[list[str], list[str]]:
     import pdfplumber
     plain, cols = [], []
     with pdfplumber.open(io.BytesIO(data)) as pdf:
-        for p in pdf.pages[:most]:
+        for page in pdf.pages[:most]:
+            p = _level(_readable(page))
             t = p.extract_text() or ""
             plain.append(t)
-            cols.append(_columns(p, t) if t else "")
-            p.close()
+            cols.append(_columns(p.chars, p.edges, p.width, t) if t else "")
+            page.close()
     return plain, cols
 
 

@@ -16,6 +16,7 @@ COPY data/ data/
 COPY results/ results/
 COPY models/minilm/ models/minilm/
 COPY models/reranker/ models/reranker/
+COPY models/ranker/ models/ranker/
 COPY models/line_classifier/ models/line_classifier/
 COPY models/layout_tagger/ models/layout_tagger/
 COPY models/clause_reader/ models/clause_reader/

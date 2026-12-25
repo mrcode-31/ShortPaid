@@ -20,7 +20,7 @@ POLICIES = [
     ("Star Health, Arogya Sanjeevani", "SHAHLIP22027V032122_HEALTH2049.pdf/f4d863fa-cd41-e55d-d747-d2ff2d88d060", STANDARD),
     ("Bajaj Allianz, Health Guard", "BAJHLIP21227V042021_2020-2021.pdf/64022b8d-b6cc-2e14-1951-4078c1044501", {"room_scope": "associated"}),
     ("CignaTTK, ProHealth", "CignaTTK+ProHealth+Insurance_Policy+Wording_2015-2016.pdf/d55f9494-fcca-bea5-6644-e7a8400fd4e8", {"room_scope": "associated"}),
-    ("HDFC ERGO, group policy", "HDHHGP21544V012021_HEALTH2025.pdf/4131738c-fca5-bf2f-f689-8d86759c92a1", {"room_scope": "associated"}),
+    ("HDFC ERGO, group policy", "HDHHGP21544V012021_HEALTH2025.pdf/4131738c-fca5-bf2f-f689-8d86759c92a1", {}),      # the room rule stands inside an option
     ("ICICI Lombard, group policy", "ICIHLGP21601V012021_2020-2021.pdf/2484e655-f13b-4846-f682-621523791938", {"room_scope": "associated"}),
     ("SBI General, Arogya Supreme", "SBIHLIP21043V012122_HEALTH2046.pdf/a7ae7064-d08b-718d-e2b0-ed00576693a9", {"room_scope": "associated"}),
     ("Star Health, SHAHLIP21580", "SHAHLIP21580V052021_2020-2021.pdf/5c958698-8b6a-97ee-6e40-ced231001800", {"room_cap": 4000, "room_scope": "associated"}),

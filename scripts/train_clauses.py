@@ -3,8 +3,10 @@
 Learns from invented wording (clause_data.py) and from hand-labelled excerpts of published policies (clause_labels.json).
     python scripts/train_clauses.py check    # leaves out some insurers and reports how well their wording is read
     python scripts/train_clauses.py final    # trains on everything and saves the model the app uses
+    python scripts/train_clauses.py fold 0 <folder>   # one of three smaller readers that never saw a third of the insurers;
+                                             # train_verdict.py learns from what they say about the insurers they left out
 """
-import json, pathlib, random, sys, time
+import hashlib, json, pathlib, random, sys, time
 
 import numpy as np
 import torch
@@ -52,6 +54,12 @@ def invented(n, n_rooms, seed):
     while len(nums) < n:
         nums += [(t, k, x, 1.) for t, k, x in D.mention_examples(r, M.mentions, M.flatten)]
     return rows(nums[:n], [(*D.scope_example(r), 1.) for _ in range(n_rooms)])
+
+
+def scuffed(data, seed, share=.12):
+    """A copy of some rows as a poor scan would give them."""
+    r = random.Random(seed)
+    return [(D.scuff(r, x[0], r.choice([.01, .03, .06])), *x[1:4], x[4] * .7) for x in data if "[ " in x[0] and " ]" in x[0] and r.random() < share]
 
 
 def published(keep):
@@ -140,10 +148,24 @@ def check():
 
 
 def final():
-    t = json.loads((ROOT / "results/clause_reader.json").read_text())
     real, weak = published(lambda x: True)
-    net = train(invented(14000, 4500, 2) + real * 4 + weak, 2)
-    out = ROOT / "models/clause_reader"; out.mkdir(parents=True, exist_ok=True)
+    made = invented(13000, 4000, 2)
+    net = train(made + scuffed(made, 5) + real * 4 + weak + scuffed(real + weak, 6, .3), 2)
+    save(net, ROOT / "models/clause_reader")
+
+
+def fold_of(insurer):
+    return int(hashlib.md5(insurer[:3].encode()).hexdigest(), 16) % 3
+
+
+def fold(k, folder):
+    real, weak = published(lambda x: fold_of(x["insurer"]) != k)
+    save(train(invented(5000, 1500, 20 + k) + real * 4 + weak + scuffed(real + weak, 6, .3), 2, seed=k), pathlib.Path(folder))
+
+
+def save(net, out):
+    t = json.loads((ROOT / "results/clause_reader.json").read_text())
+    out.mkdir(parents=True, exist_ok=True)
     ids, mask, inside = map(torch.tensor, M.encode(tok, ["Room rent up to [ 1% ] of sum insured per day.", "Ambulance [ Rs. 2,000 ]"]))
     axes = {n: {0: "b", 1: "s"} for n in ("ids", "mask", "inside")} | {n: {0: "b"} for n in ("kind", "some", "scope")}
     torch.onnx.export(net, (ids, mask, inside), out / "model.onnx", input_names=["ids", "mask", "inside"], output_names=["kind", "some", "scope"], dynamic_axes=axes, dynamo=False, opset_version=17)
@@ -151,4 +173,4 @@ def final():
 
 
 if __name__ == "__main__":
-    {"check": check, "final": final}[sys.argv[1]]()
+    fold(int(sys.argv[2]), sys.argv[3]) if sys.argv[1] == "fold" else {"check": check, "final": final}[sys.argv[1]]()

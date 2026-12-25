@@ -17,7 +17,7 @@ SCOPES = ["none", "room_only", "associated", "all"]
 WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "ten": 10, "fifteen": 15, "twenty": 20, "twenty five": 25, "twenty-five": 25, "thirty": 30, "forty": 40, "fifty": 50}
 UNIT = {"lakh": 1e5, "lac": 1e5, "crore": 1e7, "thousand": 1e3}
 NUMBER = re.compile(r"(?<![\w.])(?:(?P<pct>\d{1,3}(?:\.\d+)?|" + "|".join(sorted(WORDS, key=len, reverse=True)) + r")\s*(?:%|per ?cent\b)"
-                    r"|(?:rs\.?|inr|₹|rupees)\s*\)?\s*(?P<amt>\d[\d,]*(?:\.\d+)?)\s*(?P<unit>lakhs?|lacs?|crores?|thousand)?\b|(?P<bare>\d{1,3}(?:,\d{2,3})+)(?:\s*/-)?(?![\d%]))", re.I)
+                    r"|(?:rs\.?|inr|₹|rupees|`)\s*\)?\s*(?P<amt>\d{1,3}(?:, \d{2})?, \d{3}(?!\d)|\d{1,2}\.000(?=\s*/)|\d[\d,]*(?:\.\d+)?)\s*(?P<unit>lakhs?|lacs?|crores?|thousand)?\b|(?P<bare>\d{1,3}(?:,\d{2,3})+)(?:\s*/-)?(?![\d%]))", re.I)
 BEFORE, AFTER = 200, 190
 SHORT = 25_000      # characters: a certificate with its own clauses, not a whole published wording
 
@@ -38,7 +38,7 @@ def mentions(flat):
         if m["pct"]:
             v = WORDS.get(m["pct"].lower()) or float(m["pct"]) if m["pct"].lower() in WORDS or m["pct"][0].isdigit() else None
         else:
-            v = float((m["amt"] or m["bare"]).replace(",", ""))
+            v = float(re.sub(r"[, ]|\.(?=000$)", "", m["amt"] or m["bare"]))      # "Rs.5, 000" and "Rs 5.000/-" are how scans print 5,000
             v *= next((x for k, x in UNIT.items() if (m["unit"] or "").lower().startswith(k)), 1)
         a, b = flat[max(m.start() - BEFORE, 0):m.start()], flat[m.end():m.end() + AFTER]
         out.append({"value": v, "pct": bool(m["pct"]), "text": f"{a.split(' ', 1)[-1] if m.start() > BEFORE else a}[ {m[0]} ]{b.rsplit(' ', 1)[0] if m.end() + AFTER < len(flat) else b}", "at": m.start()})
@@ -109,7 +109,7 @@ FIELD = {("room", True): "room_cap_pct", ("room", False): "room_cap", ("icu", Tr
 
 
 def plausible(field, v):
-    return v is not None and (0 < v <= 10 if field in ("room_cap_pct", "icu_cap_pct") else 0 < v <= 50 if field == "copay_pct" else 300 <= v <= 1e7)
+    return v is not None and (0 < v <= 10 if field in ("room_cap_pct", "icu_cap_pct") else 0 < v <= 50 and v % 1 == 0 if field == "copay_pct" else (100 if field == "room_cap" else 300) <= v <= 1e7)
 
 
 def sentence(text):
@@ -132,7 +132,7 @@ def read(text, model, most=700):
     numbers = []
     for m, (k, some, _) in zip(found, got):
         kind = KINDS[int(k.argmax())]
-        numbers.append({"kind": kind, "field": FIELD.get((kind, m["pct"])), "value": float(m["value"]), "pct": m["pct"], "sure": float(k.max()), "some": some, "at": m["at"], "text": m["text"], "quote": sentence(m["text"])})
+        numbers.append({"kind": kind, "field": FIELD.get((kind, m["pct"])), "value": float(m["value"]), "pct": m["pct"], "sure": float(k.max()), "kinds": [round(float(x), 4) for x in k], "some": some, "at": m["at"], "text": m["text"], "quote": sentence(m["text"])})
     scopes = [{"value": SCOPES[int(r.argmax())], "sure": float(r.max()), "quote": s} for (_, s), (_, _, r) in zip(rooms, got[len(found):])]
     return {"numbers": numbers, "room": [x for x in scopes if x["value"] != "none"]}
 
